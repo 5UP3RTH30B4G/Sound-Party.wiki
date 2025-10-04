@@ -37,9 +37,7 @@ Bienvenue dans la documentation complète de Spotify Connect !
 - [File d'attente collaborative](File-attente-collaborative) - Gestion de la playlist partagée
 
 ### 🔐 Sécurité
-- [Authentification Spotify](Authentification-Spotify) - OAuth et sécurité
-- [Variables sensibles](Variables-sensibles) - Protection des identifiants
-- [Bonnes pratiques](Bonnes-pratiques-securite) - Recommandations sécurité
+- [Sécurité](Securite) - Les mesures de sécurité implémentées dans Spotify Connect
 
 ---
 
