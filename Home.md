@@ -35,7 +35,6 @@ Bienvenue dans la documentation complète de Spotify Connect !
 - [Multi-utilisateurs](Multi-utilisateurs) - Gestion des sessions multiples
 - [Chat temps réel](Chat-temps-reel) - Système de messagerie
 - [File d'attente collaborative](File-attente-collaborative) - Gestion de la playlist partagée
-- [Interface responsive](Interface-responsive) - Adaptation mobile/desktop
 
 ### 🔐 Sécurité
 - [Authentification Spotify](Authentification-Spotify) - OAuth et sécurité
