@@ -1,255 +1,418 @@
-# ❓ FAQ - Questions Fréquemment Posées
+# ❓ FAQ & Support
 
-## 🎵 Questions générales
-
-### Qu'est-ce que Spotify Connect ?
-Spotify Connect est une application web collaborative qui permet à plusieurs utilisateurs de contrôler Spotify ensemble en temps réel. Contrairement au Spotify Connect officiel, cette application permet le chat, la file d'attente partagée et la synchronisation entre utilisateurs.
-
-### Faut-il un compte Spotify Premium ?
-**Oui, Spotify Premium est obligatoire** pour contrôler la lecture. L'API Spotify ne permet le contrôle de la lecture qu'aux comptes Premium. Les comptes gratuits peuvent voir l'interface mais ne peuvent pas lancer de musique.
-
-### Combien d'utilisateurs peuvent se connecter simultanément ?
-Il n'y a pas de limite technique imposée par l'application. La limite dépend de :
-- La puissance de votre serveur
-- La bande passante disponible
-- Les limites de rate de l'API Spotify (environ 100 requêtes/minute)
-
-En pratique, 10-50 utilisateurs simultanés fonctionnent parfaitement.
+Questions fréquentes et résolution de problèmes.
 
 ## 🔧 Installation et configuration
 
-### L'installation échoue avec "npm ERR!"
+### Q: L'application ne démarre pas, que faire ?
+
+**Vérifications de base :**
 ```bash
-# Solution 1 : Nettoyer le cache npm
-npm cache clean --force
-rm -rf node_modules package-lock.json
+# 1. Vérifier Node.js installé
+node --version  # Doit afficher v18+
+
+# 2. Vérifier les dépendances
 npm install
+cd client && npm install && cd ..
 
-# Solution 2 : Utiliser une version de Node.js compatible
-nvm install 18
-nvm use 18
-npm install
+# 3. Vérifier les variables d'environnement
+cat .env  # Doit contenir au minimum SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET
+
+# 4. Tester le démarrage
+npm start
 ```
 
-### "Cannot connect to Spotify API"
-Vérifiez votre configuration `.env` :
-- `SPOTIFY_CLIENT_ID` et `SPOTIFY_CLIENT_SECRET` correctes
-- `SPOTIFY_REDIRECT_URI` correspond exactement à celle configurée sur Spotify Developer Dashboard
-- Votre application Spotify est en mode "Development" ou "Extended Quota Mode"
+**Messages d'erreur courants :**
+- `Module not found` → Exécuter `npm install`
+- `Port already in use` → Changer PORT dans .env ou arrêter l'autre processus
+- `Cannot read property of undefined` → Vérifier .env
 
-### Les variables d'environnement ne sont pas reconnues
-```bash
-# Vérifiez le fichier .env
-cat server/.env
+### Q: Comment obtenir les clés Spotify ?
 
-# Vérifiez que le fichier est dans le bon dossier
-ls -la server/.env
+1. Aller sur [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
+2. Se connecter avec son compte Spotify
+3. Cliquer "Create App"
+4. Remplir les informations :
+   - **App name** : Spotify Connect
+   - **App description** : Application de contrôle collaboratif
+   - **Redirect URI** : `http://localhost:3001/auth/callback` (dev) ou `https://votre-domaine.com/auth/callback` (prod)
+5. Récupérer Client ID et Client Secret
 
-# Redémarrez l'application
-pm2 restart ecosystem.config.js
-```
+### Q: L'authentification Spotify échoue
 
-## 🚀 Déploiement
-
-### Les scripts de déploiement ne fonctionnent pas
-1. **Vérifiez la configuration SSH :**
-```cmd
-setup-ssh.cmd
-```
-
-2. **Vérifiez vos identifiants :**
-```cmd
-set-deploy-config.cmd
-```
-
-3. **Testez manuellement :**
-```cmd
-ssh votre-user@votre-serveur.com
-```
-
-### "Permission denied" lors du déploiement
-```bash
-# Sur le serveur, ajustez les permissions
-sudo chown -R votre-user:votre-user /var/www/spotify-connect
-chmod -R 755 /var/www/spotify-connect
-```
-
-### PM2 ne démarre pas
-```bash
-# Diagnostiquer le problème
-pm2 logs
-
-# Nettoyer PM2
-pm2 kill
-pm2 start ecosystem.config.js
-
-# Vérifier la configuration
-pm2 show spotify-connect-server
-```
-
-## 🎮 Utilisation
-
-### "No active device found"
-Cette erreur signifie qu'aucun appareil Spotify n'est actif :
-
-**Solutions :**
-1. **Ouvrez Spotify** sur un appareil (téléphone, ordinateur, enceinte connectée)
-2. **Lancez une chanson** sur cet appareil
-3. **Rafraîchissez** l'application web
-4. **Réessayez** les contrôles
-
-### La musique ne se synchronise pas entre utilisateurs
 **Causes possibles :**
-- Un utilisateur utilise Spotify sur son téléphone en parallèle
-- Connexion Socket.IO interrompue
-- Rate limiting de l'API Spotify
+- URI de redirection incorrecte dans .env
+- Client ID/Secret invalides
+- Application Spotify en mode "Development" (limité à 25 utilisateurs)
 
-**Solutions :**
-1. **Fermez Spotify** sur tous les autres appareils
-2. **Rafraîchissez** la page web
-3. **Un seul utilisateur** doit contrôler à la fois
+**Solution :**
+```env
+# Vérifier .env
+SPOTIFY_REDIRECT_URI=http://localhost:3001/auth/callback
+# Doit correspondre EXACTEMENT à la config Spotify Dashboard
+```
 
-### Le chat ne fonctionne pas
+## 🚀 Utilisation
+
+### Q: Pourquoi je ne peux pas contrôler la musique ?
+
+**Prérequis Spotify :**
+- Compte Spotify Premium obligatoire
+- Application Spotify ouverte sur un appareil
+- Appareil actif sélectionné dans Spotify
+
 **Vérifications :**
-1. **Socket.IO connecté** : Vérifiez l'indicateur de connexion
-2. **Firewall** : Port 5000 ouvert pour WebSocket
-3. **Logs serveur** : `pm2 logs` pour voir les erreurs
+1. Ouvrir Spotify sur téléphone/ordinateur
+2. Lancer une musique pour activer l'appareil
+3. Dans l'app web, les contrôles devraient fonctionner
 
-### L'interface est cassée sur mobile
+### Q: Les autres utilisateurs ne voient pas mes actions
+
+**Problème Socket.IO :**
+```bash
+# Vérifier les logs serveur
+npm start
+# Chercher dans les logs : "user connected" quand quelqu'un se connecte
+```
+
 **Solutions :**
-1. **Videz le cache** du navigateur
-2. **Rechargez** la page (F5 ou Ctrl+R)
-3. **Utilisez un navigateur récent** (Chrome, Firefox, Safari)
+- Actualiser la page
+- Vérifier la connexion internet
+- En production : vérifier config proxy Nginx
 
-## 🔐 Sécurité et authentification
+### Q: Le chat ne fonctionne pas
 
-### "Invalid redirect URI"
-L'URI de redirection dans votre application Spotify Developer doit **exactement** correspondre :
+**Vérifications :**
+1. Socket.IO connecté ? (voir console navigateur F12)
+2. Erreurs JavaScript ? (onglet Console)
+3. Serveur répond ? (onglet Network, chercher socket.io)
 
-**Développement :**
-```
-http://localhost:5000/auth/callback
-```
-
-**Production :**
-```
-https://votre-domaine.com/auth/callback
+**Debug console navigateur :**
+```javascript
+// Dans la console (F12)
+window.socket.connected  // Doit retourner true
 ```
 
-**Attention :** Pas de `/` à la fin, `http` vs `https`, port exact.
+## 🖥️ Développement
 
-### Les tokens Spotify expirent constamment
-Les tokens Spotify expirent après 1 heure. L'application gère automatiquement le renouvellement via le `refresh_token`.
+### Q: Comment lancer en mode développement ?
 
-**Si le problème persiste :**
-1. Vérifiez que `SPOTIFY_CLIENT_SECRET` est correct
-2. Redémarrez le serveur
-3. Reconnectez-vous à Spotify
+```bash
+# Terminal 1 - Serveur backend
+npm run dev
 
-### Comment sécuriser mon serveur ?
-**Bonnes pratiques :**
-1. **Firewall** : N'ouvrez que les ports nécessaires (22, 80, 443)
-2. **SSL** : Utilisez HTTPS en production
-3. **Mises à jour** : Maintenez le système à jour
-4. **Clés SSH** : Désactivez l'authentification par mot de passe
-5. **Variables sensibles** : Ne commitez jamais les fichiers `.env`
+# Terminal 2 - Client React (dans un autre terminal)
+cd client
+npm start
+```
 
-## 📱 Compatibilité
+L'app sera accessible sur :
+- Frontend : http://localhost:3000  
+- Backend : http://localhost:3001
 
-### Quels navigateurs sont supportés ?
-**Supportés :**
-- Chrome 90+
-- Firefox 90+
-- Safari 14+
-- Edge 90+
+### Q: Comment ajouter une nouvelle fonctionnalité ?
 
-**Partiellement supportés :**
-- Chrome mobile
-- Safari mobile
-- Firefox mobile
+**Structure recommandée :**
 
-**Non supportés :**
-- Internet Explorer
-- Navigateurs très anciens
+1. **Côté serveur** (`server/`) :
+   - Ajouter route dans `routes/spotify.js`
+   - Modifier Socket events dans `socket/socketHandler.js`
 
-### L'application fonctionne-t-elle hors ligne ?
-**Non**, l'application nécessite une connexion Internet pour :
-- Communiquer avec l'API Spotify
-- Synchroniser entre utilisateurs via Socket.IO
-- Télécharger les métadonnées des chansons
+2. **Côté client** (`client/src/`) :
+   - Créer composant dans `components/`
+   - Ajouter au contexte si global (`contexts/`)
 
-## 🛠️ Développement
+**Exemple : ajouter fonction "suivant" :**
+```javascript
+// server/routes/spotify.js
+router.post('/next', async (req, res) => {
+  // Logique pour passer au morceau suivant
+});
 
-### Comment contribuer au projet ?
-1. **Forkez** le repository
-2. **Créez une branche** pour votre fonctionnalité
-3. **Testez** localement
-4. **Soumettez une Pull Request**
+// client/src/components/PlayerControls.js
+const nextTrack = () => {
+  axios.post('/api/spotify/next');
+};
+```
 
-Consultez le [guide de contribution](../CONTRIBUTING.md) pour plus de détails.
+## 🌐 Déploiement
 
-### Comment ajouter de nouvelles fonctionnalités ?
-**Architecture :**
-- **Frontend** : Composants React dans `client/src/components/`
-- **Backend** : Routes dans `server/routes/` et événements Socket.IO dans `server/socket/`
-- **API** : Utilisez l'API Spotify via `axios`
+### Q: L'application ne fonctionne pas en HTTPS
 
-**Bonnes pratiques :**
-- Testez localement avant de déployer
-- Documentez vos changements
-- Respectez la structure existante
+**Problèmes courants :**
+- Certificat SSL expiré
+- Configuration Nginx incorrecte  
+- Cookies non sécurisés
 
-### L'application est-elle open source ?
-**Oui**, le projet est sous licence MIT. Vous pouvez :
-- Utiliser le code gratuitement
-- Le modifier selon vos besoins
-- Le redistribuer
-- Contribuer aux améliorations
+**Vérifications :**
+```bash
+# 1. Certificat valide
+sudo certbot certificates
 
-## 🔧 Performance
+# 2. Config Nginx
+sudo nginx -t
 
-### L'application est lente
+# 3. Variables d'environnement
+SECURE_COOKIES=true
+CLIENT_URL=https://votre-domaine.com
+```
+
+### Q: PM2 redémarre constamment l'application
+
+**Causes :**
+- Erreur au démarrage (crash immédiat)
+- Problème mémoire/CPU
+- Variables d'environnement manquantes
+
+**Debug :**
+```bash
+# Logs détaillés
+pm2 logs spotify-connect --lines 100
+
+# Monitoring ressources
+pm2 monit
+
+# Redémarrage manuel pour debug
+pm2 stop spotify-connect
+node server/index.js  # Démarrage direct pour voir erreurs
+```
+
+### Q: Les utilisateurs sont déconnectés aléatoirement
+
+**Causes probables :**
+- Sessions en mémoire perdues au redémarrage
+- Timeout Socket.IO
+- Problème réseau/proxy
+
+**Configuration recommandée :**
+```javascript
+// Dans server/index.js, augmenter timeout Socket.IO
+const io = new Server(server, {
+  pingTimeout: 60000,
+  pingInterval: 25000,
+  cors: {
+    origin: process.env.CLIENT_URL,
+    credentials: true
+  }
+});
+```
+
+## 🐛 Erreurs spécifiques
+
+### Q: "Cannot GET /" en production
+
+**Problème :** Frontend React non servi correctement
+
+**Solution Nginx :**
+```nginx
+# Dans /etc/nginx/sites-available/spotify-connect
+location / {
+    try_files $uri $uri/ @fallback;
+}
+
+location @fallback {
+    proxy_pass http://localhost:3001;
+    # ... autres directives proxy
+}
+```
+
+### Q: "Invalid redirect URI" Spotify
+
+**Solution :**
+1. Vérifier Spotify Dashboard → App Settings → Redirect URIs
+2. S'assurer que l'URI dans .env correspond exactement
+3. Respecter http vs https
+
+### Q: Chat messages en double
+
+**Cause :** Multiple connexions Socket.IO du même utilisateur
+
+**Solution :**
+```javascript
+// Côté client, s'assurer d'une seule connexion
+useEffect(() => {
+  if (!socket) return;
+  
+  socket.on('chat_message', handleMessage);
+  
+  return () => socket.off('chat_message', handleMessage);
+}, [socket]);
+```
+
+## 📱 Mobile et responsive
+
+### Q: L'interface mobile est cassée
+
+**Vérifications :**
+1. Viewport meta tag présent dans `public/index.html`
+2. Composants mobiles utilisés (`.mobile.js`)
+3. CSS responsive (Material-UI Grid)
+
+**Debug mobile :**
+- Chrome DevTools → Toggle device toolbar
+- Tester sur vraie device
+- Vérifier console erreurs
+
+### Q: Touch events ne marchent pas
+
+**Solution :**
+```javascript
+// Ajouter dans composants mobiles
+const handleTouch = (e) => {
+  e.preventDefault();
+  // Logic
+};
+
+<Button onTouchEnd={handleTouch} onClick={handleClick}>
+```
+
+## 🔒 Sécurité
+
+### Q: Comment sécuriser davantage l'application ?
+
+**Mesures recommandées :**
+
+1. **Variables d'environnement :**
+```env
+SESSION_SECRET=chaine-vraiment-aleatoire-et-longue-256bits
+SECURE_COOKIES=true
+```
+
+2. **Headers sécurité Nginx :**
+```nginx
+add_header X-Frame-Options DENY;
+add_header X-Content-Type-Options nosniff;
+add_header X-XSS-Protection "1; mode=block";
+add_header Strict-Transport-Security "max-age=63072000; includeSubdomains; preload";
+```
+
+3. **Rate limiting :**
+```nginx
+limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;
+limit_req zone=api burst=20 nodelay;
+```
+
+## 📊 Performance
+
+### Q: L'application est lente
+
 **Optimisations possibles :**
-1. **Serveur** : Augmentez les ressources (CPU/RAM)
-2. **Rate limiting** : Réduisez la fréquence des requêtes Spotify
-3. **Cache** : Activez la mise en cache Nginx
-4. **CDN** : Utilisez un CDN pour les assets statiques
 
-### Trop de requêtes vers l'API Spotify
-L'API Spotify limite à environ 100 requêtes/minute. Si vous dépassez :
+1. **Frontend :**
+   - Build production : `npm run build`
+   - Lazy loading composants
+   - Memo pour composants coûteux
+
+2. **Backend :**
+   - Cache réponses Spotify API
+   - Compression gzip Nginx
+   - Optimiser requêtes Socket.IO
+
+3. **Infrastructure :**
+   - CDN pour assets statiques
+   - Redis pour sessions
+   - Load balancer si multiple instances
+
+### Q: Trop de requêtes vers Spotify API
+
+**Rate limits Spotify :**
+- Web API : ~100 req/min
+- Playback : ~1 req/sec
 
 **Solutions :**
-1. **Augmentez les intervalles** dans `PlayerControls.js`
-2. **Réduisez le nombre d'utilisateurs** simultanés
-3. **Implementez un cache** pour les résultats de recherche
+```javascript
+// Cache state local côté client
+const [playbackState, setPlaybackState] = useState(null);
+
+// Polling intelligent
+useEffect(() => {
+  const interval = setInterval(async () => {
+    if (document.hasFocus()) {  // Seulement si tab active
+      const state = await fetchPlaybackState();
+      setPlaybackState(state);
+    }
+  }, 5000);  // Toutes les 5s max
+  
+  return () => clearInterval(interval);
+}, []);
+```
+
+## 🛠️ Maintenance
+
+### Q: Comment mettre à jour l'application ?
+
+**Procédure sécurisée :**
+```bash
+# 1. Backup
+pm2 stop spotify-connect
+cp -r /var/www/spotify-connect /var/www/backup-$(date +%Y%m%d)
+
+# 2. Update
+cd /var/www/spotify-connect
+git pull origin main
+npm install
+cd client && npm install && npm run build && cd ..
+
+# 3. Restart
+pm2 start spotify-connect
+pm2 save
+```
+
+### Q: Nettoyage logs et maintenance
+
+**Rotation logs automatique :**
+```bash
+# Créer /etc/logrotate.d/spotify-connect
+/var/log/spotify-connect/*.log {
+    daily
+    missingok
+    rotate 30
+    compress
+    notifempty
+    postrotate
+        pm2 reloadLogs
+    endscript
+}
+```
+
+**Monitoring disque :**
+```bash
+# Vérifier espace
+df -h
+
+# Nettoyer logs PM2 anciens
+pm2 flush
+```
 
 ## 📞 Support
 
-### Où obtenir de l'aide ?
-1. **Wiki** : [Documentation complète](Home)
-2. **Issues GitHub** : [Signaler un problème](https://github.com/5UP3RTH30B4G/spotify-connect/issues)
-3. **Discussions** : [GitHub Discussions](https://github.com/5UP3RTH30B4G/spotify-connect/discussions)
+### Obtenir de l'aide
 
-### Comment signaler un bug ?
-1. **Vérifiez** que ce n'est pas déjà signalé
-2. **Fournissez** :
-   - Version de Node.js
-   - Système d'exploitation
-   - Logs d'erreur
-   - Étapes pour reproduire
-3. **Créez une issue** avec toutes ces informations
+**Logs à fournir :**
+```bash
+# Logs serveur
+pm2 logs spotify-connect --lines 50
 
-### L'application ne marche plus après une mise à jour Spotify
-Spotify met parfois à jour son API. Si quelque chose casse :
-1. **Vérifiez** les issues GitHub pour des problèmes similaires
-2. **Consultez** la documentation Spotify Developer
-3. **Signalez** le problème avec des détails précis
+# Logs Nginx si déploiement
+sudo tail -50 /var/log/nginx/error.log
+
+# Version environnement
+node --version
+npm --version
+pm2 --version
+```
+
+**Informations système :**
+- OS et version
+- Configuration serveur (RAM, CPU)
+- URL de l'application
+- Description du problème avec étapes pour reproduire
+
+**Ressources utiles :**
+- [Documentation Spotify Web API](https://developer.spotify.com/documentation/web-api/)
+- [React Documentation](https://reactjs.org/docs/)
+- [Material-UI Components](https://mui.com/components/)
+- [Socket.IO Documentation](https://socket.io/docs/)
 
 ---
-
-## 🔍 Vous ne trouvez pas votre réponse ?
-
-- 📖 **Wiki complet** : [Retour à l'accueil](Home)
-- 🐛 **Troubleshooting** : [Guide de résolution](Troubleshooting)
-- 💬 **Discussions** : [GitHub Discussions](https://github.com/5UP3RTH30B4G/spotify-connect/discussions)
-- 🚨 **Nouvelle issue** : [Créer une issue](https://github.com/5UP3RTH30B4G/spotify-connect/issues/new)
+[← Déploiement](Deploiement) | [🏠 Accueil](Home)
