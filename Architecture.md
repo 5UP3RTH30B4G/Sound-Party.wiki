@@ -244,4 +244,4 @@ Cette page décrit l'architecture complète de Spotify Connect, ses composants e
 - **Material-UI** : [Composants](https://mui.com/components/)
 - **React** : [Documentation](https://reactjs.org/docs/)
 
-[← Retour au wiki](Home)
+[← Retour à Premier démarrage](Premier-demarrage) | [Retour au wiki](Home) | [Suivant : API Endpoints](https://developer.spotify.com/documentation/web-api)
