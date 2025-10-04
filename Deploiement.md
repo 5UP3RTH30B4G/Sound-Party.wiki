@@ -283,53 +283,130 @@ if (process.env.NODE_ENV === 'production') {
 }
 ```
 
-## 🔧 Scripts utiles
+## � Scripts de déploiement automatisés
 
-### 1. Script de déploiement `deploy.sh`
+Le projet inclut des scripts de déploiement automatisés dans le dossier `script/` pour faciliter les mises à jour.
+
+### Scripts disponibles
+
+#### 1. `set-deploy-config.cmd` - Configuration sécurisée
+```cmd
+# Configuration initiale des identifiants serveur
+script\set-deploy-config.cmd
+```
+- Crée un fichier `deploy-config.env` depuis l'exemple
+- Définit les variables d'environnement (DEPLOY_HOST, DEPLOY_USER, DEPLOY_PATH)
+- Sécurise vos identifiants (fichier ignoré par Git)
+
+#### 2. `setup-ssh.cmd` - Configuration SSH
+```cmd
+# Configuration automatique des clés SSH
+script\setup-ssh.cmd
+```
+- Génère une clé SSH si nécessaire
+- Teste la connexion au serveur
+- Affiche les instructions pour configurer la clé publique
+
+#### 3. `deploy.cmd` - Déploiement complet
+```cmd
+# Déploiement complet avec options
+script\deploy.cmd [OPTIONS]
+
+# Exemples d'utilisation :
+script\deploy.cmd                    # Déploiement complet
+script\deploy.cmd --client-only      # Client React seulement
+script\deploy.cmd --server-only      # Serveur Node.js seulement
+script\deploy.cmd --no-build         # Sans rebuild
+script\deploy.cmd --no-restart       # Sans redémarrage PM2
+```
+
+**Options disponibles :**
+- `--host HOST` : Serveur cible
+- `--user USER` : Utilisateur SSH
+- `--path PATH` : Chemin sur le serveur
+- `--client-only` : Client React uniquement
+- `--server-only` : Serveur Node.js uniquement
+- `--no-build` : Pas de rebuild du client
+- `--no-restart` : Pas de redémarrage PM2
+
+#### 4. `quick-deploy.cmd` - Déploiement rapide
+```cmd
+# Déploiement ultra-rapide du client seulement
+script\quick-deploy.cmd
+```
+- Build et déploie uniquement le client React
+- Idéal pour les modifications fréquentes du frontend
+
+### Workflow recommandé
+
+#### Configuration initiale (une seule fois)
+```cmd
+# 1. Configuration des identifiants
+script\set-deploy-config.cmd
+
+# 2. Configuration SSH
+script\setup-ssh.cmd
+
+# 3. Premier déploiement complet
+script\deploy.cmd
+```
+
+#### Déploiement quotidien
+```cmd
+# Modifications frontend seulement
+script\quick-deploy.cmd
+
+# Modifications backend seulement
+script\deploy.cmd --server-only
+
+# Déploiement complet
+script\deploy.cmd
+```
+
+### Configuration du fichier `deploy-config.env`
+```env
+# Configuration de déploiement (créé automatiquement)
+DEPLOY_HOST=votre-serveur.com
+DEPLOY_USER=votre-utilisateur
+DEPLOY_PATH=/var/www/spotify-connect
+```
+
+## 🔧 Commandes manuelles alternatives
+
+### Déploiement manuel (si scripts indisponibles)
 ```bash
-#!/bin/bash
-echo "🚀 Déploiement Spotify Connect"
-
-# Backup
+# Arrêt application
 pm2 stop spotify-connect
+
+# Sauvegarde
 cp -r /var/www/spotify-connect /var/www/spotify-connect.backup.$(date +%Y%m%d)
 
-# Update code
+# Mise à jour code
 cd /var/www/spotify-connect
 git pull origin main
 
-# Install dependencies
+# Installation dépendances
 npm install
 cd client && npm install && npm run build && cd ..
 
-# Restart
+# Redémarrage
 pm2 start spotify-connect
 pm2 save
-
-echo "✅ Déploiement terminé"
 ```
 
-### 2. Script monitoring `health-check.sh`
+### Vérification santé
 ```bash
-#!/bin/bash
-# Vérification santé application
-
 # Test HTTP
-response=$(curl -s -o /dev/null -w "%{http_code}" https://votre-domaine.com)
-if [ $response -eq 200 ]; then
-    echo "✅ Application accessible"
-else
-    echo "❌ Application inaccessible (Code: $response)"
-    pm2 restart spotify-connect
-fi
+curl -I https://votre-domaine.com
 
-# Test processus PM2
-if pm2 jlist | grep -q "online"; then
-    echo "✅ PM2 processus actif"
-else
-    echo "❌ PM2 processus arrêté"
-    pm2 start ecosystem.config.js --env production
-fi
+# Status PM2
+pm2 status
+
+# Logs application
+pm2 logs spotify-connect --lines 20
+
+# Test processus
+pm2 jlist | grep spotify-connect
 ```
 
 ## 🐛 Troubleshooting
