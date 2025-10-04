@@ -1,60 +1,39 @@
-# 🎵 Spotify Connect - Wiki
+# 🎵 Spotify Connect
 
-Bienvenue dans la documentation complète de Spotify Connect !
+Application web collaborative pour contrôler Spotify ensemble en temps réel.
 
-## 📚 Table des matières
+## 🚀 Démarrage rapide
 
-### 🚀 Getting Started
-- [Installation](Installation) - Guide d'installation pas à pas
-- [Configuration](Configuration) - Configuration de l'application et de Spotify
-- [Premier démarrage](Premier-demarrage) - Lancer l'application pour la première fois
+### Prérequis
+- Node.js 16+ et npm
+- Compte Spotify Premium
+- Application Spotify Developer
 
-### 🛠️ Développement
-- [Architecture](Architecture) - Structure du projet et technologies utilisées
-- [API Endpoints](https://developer.spotify.com/documentation/web-api) - Documentation des endpoints de l'API
-- [Socket Events](Socket-Events) - Événements temps réel avec Socket.IO
-- [Composants React](Composants-React) - Documentation des composants frontend
+### Installation
+1. **[📖 Installation et Configuration](Installation)** - Guide complet pas à pas
+2. **[🚀 Déploiement](Deploiement)** - Mise en production
 
-### 🚀 Déploiement
-- [Scripts de déploiement](Scripts-de-deploiement) - Guide des scripts automatisés
-- [Configuration serveur](Configuration-serveur) - Setup du serveur de production
-- [Variables d'environnement](Variables-environnement) - Configuration des variables
-- [Troubleshooting déploiement](Troubleshooting-deploiement) - Résolution des problèmes
+## 📚 Documentation
 
-### 🔧 Administration
-- [Gestion PM2](Gestion-PM2) - Administration du processus serveur
-- [Logs et monitoring](Logs-et-monitoring) - Surveillance de l'application
-- [Maintenance](Maintenance) - Tâches de maintenance courantes
+### 🛠️ Technique
+- **[🏗️ Architecture](Architecture)** - Structure et composants du projet
+- **[❓ FAQ & Support](FAQ)** - Questions fréquentes et résolution de problèmes
 
-### 🐛 Support
-- [FAQ](FAQ) - Questions fréquemment posées
-- [Troubleshooting](Troubleshooting) - Résolution des problèmes courants
-- [Issues connues](Issues-connues) - Problèmes connus et solutions
+## 🎯 Fonctionnalités
 
-### 🎯 Fonctionnalités
-- [Multi-utilisateurs](Multi-utilisateurs) - Gestion des sessions multiples
-- [Chat temps réel](Chat-temps-reel) - Système de messagerie
-- [File d'attente collaborative](File-attente-collaborative) - Gestion de la playlist partagée
+- **🎵 Contrôle partagé** - Lecture collaborative Spotify
+- **💬 Chat temps réel** - Communication entre utilisateurs  
+- **📋 File d'attente** - Playlist partagée
+- **👥 Multi-utilisateurs** - Sessions simultanées
+- **📱 Interface responsive** - Desktop et mobile
 
-### 🔐 Sécurité
-- [Sécurité](Securite) - Les mesures de sécurité implémentées dans Spotify Connect
+## 🛠️ Technologies
 
----
+**Frontend :** React, Material-UI, Socket.IO Client  
+**Backend :** Node.js, Express, Socket.IO  
+**API :** Spotify Web API, OAuth 2.0  
+**Sécurité :** HTTPS, Sessions sécurisées
 
-## 🆘 Besoin d'aide ?
+## 🆘 Support
 
-Si vous ne trouvez pas ce que vous cherchez :
-1. Consultez la [FAQ](FAQ)
-2. Vérifiez les [Issues connues](Issues-connues)
-3. Créez une [nouvelle issue](https://github.com/5UP3RTH30B4G/spotify-connect/issues)
-
-## 🤝 Contribuer au wiki
-
-Ce wiki est open source ! Pour contribuer :
-1. Forkez le repository
-2. Modifiez ou ajoutez du contenu dans le dossier `/wiki/`
-3. Soumettez une Pull Request
-
----
-
-**Dernière mise à jour :** Octobre 2025
+**Problèmes ?** Consultez la [FAQ](FAQ) ou créez une [issue GitHub](https://github.com/5UP3RTH30B4G/spotify-connect/issues).
