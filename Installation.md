@@ -1,6 +1,6 @@
-# 🔧 Installation
+# 🔧 Installation et Configuration
 
-Guide d'installation complète de Spotify Connect, de la configuration initiale au premier démarrage.
+Guide complet pour installer et configurer Spotify Connect.
 
 ## 📋 Prérequis
 
@@ -13,17 +13,10 @@ Guide d'installation complète de Spotify Connect, de la configuration initiale 
 - **Compte Spotify Premium** (requis pour contrôler la lecture)
 - **Application Spotify Developer** ([Créer ici](https://developer.spotify.com/dashboard))
 
-### Serveur (pour la production)
-- **Serveur Linux** (Ubuntu, Debian, CentOS...)
-- **Accès SSH** avec clés d'authentification
-- **Nom de domaine** ou IP publique
-- **Certificat SSL** (Let's Encrypt recommandé)
+## 🚀 Installation
 
-## 🚀 Installation locale (développement)
-
-### 1. Clonage du projet
+### 1. Cloner le projet
 ```bash
-# Cloner le repository
 git clone https://github.com/5UP3RTH30B4G/spotify-connect
 cd spotify-connect
 ```
@@ -32,24 +25,18 @@ cd spotify-connect
 
 #### Créer une application Spotify
 1. Allez sur [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
-2. Connectez-vous avec votre compte Spotify
-3. Cliquez sur **"Create App"**
-4. Remplissez les informations :
+2. Connectez-vous et cliquez sur **"Create App"**
+3. Remplissez :
    ```
    App name: Spotify Connect
    App description: Application collaborative de contrôle Spotify
    Website: http://localhost:3000
    Redirect URI: http://localhost:5000/auth/callback
    ```
-5. Cochez **"Web API"** et **"Web Playback SDK"**
-6. Acceptez les termes et créez l'application
+4. Cochez **"Web API"** et créez l'application
+5. Notez votre **Client ID** et **Client Secret**
 
-#### Récupérer les identifiants
-1. Dans votre application, cliquez sur **"Settings"**
-2. Notez votre **Client ID**
-3. Cliquez sur **"View client secret"** et notez le **Client Secret**
-
-### 3. Configuration du serveur
+### 3. Configuration serveur
 
 #### Installation des dépendances
 ```bash
@@ -57,334 +44,126 @@ cd server
 npm install
 ```
 
-#### Configuration des variables d'environnement
-Créez le fichier `server/.env` :
-```bash
-# Dans le dossier server/
-touch .env  # Linux/Mac
-# ou créez le fichier manuellement sous Windows
-```
-
-Contenu du fichier `server/.env` :
+#### Variables d'environnement
+Créez `server/.env` :
 ```env
 # Environnement
 NODE_ENV=development
 PORT=5000
 CLIENT_URL=http://localhost:3000
 
-# Configuration Spotify (remplacez par vos vraies valeurs)
-SPOTIFY_CLIENT_ID=votre_client_id_ici
-SPOTIFY_CLIENT_SECRET=votre_client_secret_ici
+# Spotify (remplacez par vos valeurs)
+SPOTIFY_CLIENT_ID=votre_client_id
+SPOTIFY_CLIENT_SECRET=votre_client_secret
 SPOTIFY_REDIRECT_URI=http://localhost:5000/auth/callback
 
-# URL de base pour l'API
+# API
 API_BASE_URL=http://localhost:5000
 ```
 
-**⚠️ Important :** Remplacez `votre_client_id_ici` et `votre_client_secret_ici` par vos vraies valeurs Spotify.
-
-### 4. Configuration du client
+### 4. Configuration client
 
 #### Installation des dépendances
 ```bash
-cd ../client  # Depuis la racine : cd client
+cd ../client
 npm install
 ```
 
-#### Configuration optionnelle
-Créez le fichier `client/.env` (optionnel) :
+#### Variables d'environnement (optionnel)
+Créez `client/.env` :
 ```env
 REACT_APP_API_URL=http://localhost:5000
-REACT_APP_SERVER_URL=http://localhost:5000
+REACT_APP_SOCKET_URL=http://localhost:5000
 ```
 
-## 🎯 Premier démarrage
+## 🎬 Premier démarrage
 
-### Démarrage du serveur
+### Méthode simple (recommandée)
+```bash
+# Depuis la racine du projet
+npm run dev
+```
+Cette commande lance automatiquement le serveur (port 5000) et le client (port 3000).
+
+### Méthode manuelle
 ```bash
 # Terminal 1 - Serveur
 cd server
 npm run dev
-```
 
-Vous devriez voir :
-```
-🚀 Serveur démarré sur le port 5000
-🔌 Socket.IO initialisé
-📡 Serveur prêt à recevoir des connexions
-```
-
-### Démarrage du client
-```bash
 # Terminal 2 - Client
 cd client
 npm start
 ```
 
-Le navigateur s'ouvrira automatiquement sur `http://localhost:3000`.
+### Test de l'application
+1. Ouvrez http://localhost:3000
+2. Cliquez sur "Se connecter avec Spotify"
+3. Autorisez l'application
+4. Vous devriez voir l'interface principale
 
-### Vérifications
-1. **Serveur** : `http://localhost:5000` → "Spotify Connect Server is running"
-2. **Client** : `http://localhost:3000` → Page de connexion Spotify
-3. **Socket.IO** : Pas d'erreurs dans les logs du serveur
+## ⚠️ Résolution de problèmes
 
-## 🌐 Installation en production
+### "Cannot connect to Spotify API"
+- Vérifiez `SPOTIFY_CLIENT_ID` et `SPOTIFY_CLIENT_SECRET`
+- Vérifiez que `SPOTIFY_REDIRECT_URI` correspond exactement
 
-### 1. Préparation du serveur
-
-#### Mise à jour du système
+### "Port already in use"
 ```bash
-# Ubuntu/Debian
-sudo apt update && sudo apt upgrade -y
-
-# CentOS/RHEL
-sudo yum update -y
+# Changer de port ou tuer le processus
+sudo fuser -k 5000/tcp
+# ou
+export PORT=5001
 ```
 
-#### Installation de Node.js
+### "npm ERR!"
 ```bash
-# Via NodeSource (recommandé)
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
-sudo apt-get install -y nodejs
-
-# Vérification
-node --version  # v18.x.x
-npm --version   # 9.x.x
-```
-
-#### Installation de PM2
-```bash
-sudo npm install -g pm2
-```
-
-#### Installation de Nginx (optionnel)
-```bash
-sudo apt install nginx
-sudo systemctl enable nginx
-sudo systemctl start nginx
-```
-
-### 2. Déploiement avec les scripts automatisés
-
-#### Configuration des identifiants
-```cmd
-# Sur votre machine locale
-set-deploy-config.cmd
-```
-
-Modifiez le fichier `deploy-config.env` créé :
-```env
-DEPLOY_HOST=votre-serveur.com
-DEPLOY_USER=root  # ou ubuntu
-DEPLOY_PATH=/var/www/spotify-connect
-```
-
-#### Configuration SSH
-```cmd
-setup-ssh.cmd
-```
-
-#### Déploiement
-```cmd
-deploy.cmd
-```
-
-### 3. Configuration manuelle (alternative)
-
-#### Transfert des fichiers
-```bash
-# Depuis votre machine locale
-scp -r . user@votre-serveur.com:/var/www/spotify-connect/
-```
-
-#### Installation des dépendances
-```bash
-# Sur le serveur
-cd /var/www/spotify-connect/server
-npm install --production
-
-cd ../client
-npm install
-npm run build
-```
-
-#### Configuration des variables d'environnement
-```bash
-# Sur le serveur
-nano /var/www/spotify-connect/server/.env
-```
-
-Contenu pour la production :
-```env
-NODE_ENV=production
-PORT=5000
-CLIENT_URL=https://votre-domaine.com
-
-SPOTIFY_CLIENT_ID=votre_client_id
-SPOTIFY_CLIENT_SECRET=votre_client_secret
-SPOTIFY_REDIRECT_URI=https://votre-domaine.com/auth/callback
-
-API_BASE_URL=https://votre-domaine.com
-```
-
-#### Démarrage avec PM2
-```bash
-cd /var/www/spotify-connect
-pm2 start ecosystem.config.js
-pm2 save
-pm2 startup
-```
-
-## 🔧 Configuration avancée
-
-### Configuration Nginx
-
-Créez `/etc/nginx/sites-available/spotify-connect` :
-```nginx
-server {
-    listen 80;
-    server_name votre-domaine.com;
-    
-    # Redirection HTTPS
-    return 301 https://$host$request_uri;
-}
-
-server {
-    listen 443 ssl http2;
-    server_name votre-domaine.com;
-    
-    # Certificats SSL
-    ssl_certificate /etc/ssl/certs/votre-cert.pem;
-    ssl_certificate_key /etc/ssl/private/votre-key.pem;
-    
-    # Servir les fichiers statiques
-    location / {
-        root /var/www/spotify-connect/client/build;
-        try_files $uri $uri/ /index.html;
-    }
-    
-    # Proxy vers l'API
-    location /api/ {
-        proxy_pass http://localhost:5000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
-    }
-    
-    # Proxy pour Socket.IO
-    location /socket.io/ {
-        proxy_pass http://localhost:5000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
-
-Activation :
-```bash
-sudo ln -s /etc/nginx/sites-available/spotify-connect /etc/nginx/sites-enabled/
-sudo nginx -t
-sudo systemctl reload nginx
-```
-
-### Certificat SSL avec Let's Encrypt
-```bash
-# Installation Certbot
-sudo apt install certbot python3-certbot-nginx
-
-# Génération du certificat
-sudo certbot --nginx -d votre-domaine.com
-
-# Auto-renouvellement
-sudo crontab -e
-# Ajouter : 0 12 * * * /usr/bin/certbot renew --quiet
-```
-
-### Firewall
-```bash
-# UFW (Ubuntu)
-sudo ufw allow 22    # SSH
-sudo ufw allow 80    # HTTP
-sudo ufw allow 443   # HTTPS
-sudo ufw enable
-```
-
-## ✅ Vérifications post-installation
-
-### Tests locaux
-1. **Serveur** : `curl http://localhost:5000`
-2. **Client** : Ouvrir `http://localhost:3000`
-3. **Authentification** : Se connecter avec Spotify
-4. **Fonctionnalités** : Tester play/pause, recherche, chat
-
-### Tests production
-1. **Site web** : `https://votre-domaine.com`
-2. **SSL** : Vérifier le cadenas vert
-3. **API** : `curl https://votre-domaine.com/api/health`
-4. **WebSocket** : Tester le chat temps réel
-
-### Logs et monitoring
-```bash
-# Logs PM2
-pm2 logs
-
-# Statut PM2
-pm2 status
-
-# Logs Nginx
-sudo tail -f /var/log/nginx/access.log
-sudo tail -f /var/log/nginx/error.log
-```
-
-## 🐛 Troubleshooting installation
-
-### Erreurs communes
-
-#### "Cannot find module"
-```bash
-# Réinstaller les dépendances
+# Nettoyer et réinstaller
 rm -rf node_modules package-lock.json
 npm install
 ```
 
-#### "Port already in use"
-```bash
-# Trouver le processus
-sudo netstat -tulpn | grep :5000
-sudo kill -9 PID
+### Variables d'environnement non reconnues
+- Vérifiez que le fichier `.env` est dans le bon dossier
+- Redémarrez l'application après modification
 
-# Ou changer le port dans .env
-PORT=5001
+## 🔧 Configuration avancée
+
+### HTTPS local (optionnel)
+Pour tester HTTPS en local :
+```bash
+# Générer des certificats auto-signés
+mkdir server/ssl
+openssl req -x509 -newkey rsa:4096 -nodes -keyout server/ssl/privkey.pem -out server/ssl/fullchain.pem -days 365
 ```
 
-#### "Invalid client_id"
-- Vérifiez vos identifiants Spotify dans `.env`
-- Vérifiez l'URI de redirection dans Spotify Developer Dashboard
-
-#### "SSH connection failed"
+### PM2 (production)
 ```bash
-# Tester la connexion
-ssh -v user@serveur.com
+# Installer PM2
+npm install -g pm2
 
-# Régénérer les clés SSH
-ssh-keygen -t rsa -b 4096
+# Démarrer avec la configuration
+pm2 start ecosystem.config.js
 ```
 
-### Support
-- **Wiki** : [Pages d'aide complètes](Home)
-- **Issues** : [GitHub Issues](https://github.com/5UP3RTH30B4G/spotify-connect/issues)
-- **Documentation** : [README principal](../README.md)
+### Variables production
+Pour la production, créez `server/.env.production` :
+```env
+NODE_ENV=production
+PORT=5000
+CLIENT_URL=https://votre-domaine.com
+SPOTIFY_REDIRECT_URI=https://votre-domaine.com/auth/callback
+# ... autres variables
+```
+
+## 📱 Interface
+
+Une fois l'application lancée :
+- **Desktop** : Layout 3 colonnes (contrôles, queue, chat)
+- **Mobile** : Interface adaptée au tactile
+- **Chat** : Communication temps réel entre utilisateurs
+- **Queue** : File d'attente partagée
+- **Contrôles** : Play/pause, volume, navigation
 
 ---
-
-[← Retour au wiki](Home) | [Suivant : Configuration →](Configuration)
+[Suivant : Architecture →](Architecture)
