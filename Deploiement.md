@@ -2,6 +2,10 @@
 
 Guide complet pour déployer Spotify Connect en production.
 
+> **🆕 NOUVEAUTÉ :** Scripts de déploiement automatisés révolutionnaires !  
+> **🔑 Clés SSH automatiques** • **🔐 Mots de passe sécurisés** • **📱 Interface mobile corrigée**  
+> **⚡ Déploiement en 1 clic** avec détection intelligente de l'authentification  
+
 ## 🎯 Vue d'ensemble
 
 ### Prérequis infrastructure
@@ -10,6 +14,118 @@ Guide complet pour déployer Spotify Connect en production.
 - **CPU** : 2 cœurs minimum
 - **Stockage** : 10GB disponible
 - **Réseau** : IP publique + domaine
+
+### Services requis
+- **Node.js** : Version 18+ (LTS recommandée)
+- **PM2** : Gestionnaire de processus
+- **Nginx** : Proxy inverse
+- **Certbot** : Certificats SSL gratuits
+## 🚀 Scripts de déploiement automatisés
+
+Le projet inclut un système de déploiement automatisé complet dans le dossier `script/` avec gestion intelligente de l'authentification SSH.
+
+### 🎯 Script principal
+
+#### `deploy-menu.cmd` - Interface unifiée
+```cmd
+# Menu principal interactif
+script\deploy-menu.cmd
+```
+**Interface avec 10 options :**
+1. ⚙️ Configurer le serveur de déploiement
+2. 🔐 Gérer le mot de passe SSH (sauvegarder/tester)
+3. 🔑 Configurer les clés SSH (authentification permanente)
+4. 🔍 Tester la connexion SSH
+5. 🏗️ Construire l'application (npm run build)
+6. 🚀 Déployer l'application (automatique)
+7. 📊 Voir les logs et gérer l'application
+8. 🔧 Configurer les clés Spotify (via SSH)
+9. ❓ Aide et documentation
+0. 🚪 Quitter
+
+### 🔧 Scripts de configuration
+
+#### 1. `configure-ssh.cmd` - Configuration serveur
+```cmd
+# Configuration initiale du serveur de déploiement
+script\configure-ssh.cmd
+```
+- Crée le fichier `deploy-config.env`
+- Définit DEPLOY_HOST, DEPLOY_USER, DEPLOY_PATH
+- Configuration sécurisée (fichier ignoré par Git)
+
+#### 2. `setup-ssh-keys.cmd` - 🆕 Gestion des clés SSH
+```cmd
+# Configuration automatisée des clés SSH
+script\setup-ssh-keys.cmd
+```
+**Fonctionnalités avancées :**
+- 🔍 Vérification des clés SSH existantes
+- 🔑 Génération automatique de clés RSA 4096 bits
+- 📤 Copie sécurisée vers le serveur
+- ✅ Test de connexion sans mot de passe
+- 🗑️ Suppression des clés si nécessaire
+- 🔧 Diagnostics et résolution de problèmes
+
+#### 3. `ssh-password-manager.cmd` - 🆕 Gestion des mots de passe
+```cmd
+# Gestionnaire sécurisé de mots de passe SSH
+script\ssh-password-manager.cmd
+```
+- 💾 Sauvegarde sécurisée avec encodage Base64
+- 🧪 Test de connexion automatique
+- 🗑️ Suppression sécurisée
+- 🔄 Exécution automatique de commandes SSH
+
+### 🚀 Scripts de déploiement
+
+#### 1. `deploy-auto.cmd` - 🆕 Déploiement intelligent
+```cmd
+# Déploiement entièrement automatisé
+script\deploy-auto.cmd
+```
+**Authentification intelligente :**
+- 🥇 **Priorité 1** : Clés SSH (si configurées)
+- 🥈 **Priorité 2** : Mot de passe sauvegardé
+- 🥉 **Fallback** : Saisie manuelle
+
+#### 2. `deploy-ssh.cmd` - Déploiement classique
+```cmd
+# Déploiement avec saisie manuelle du mot de passe
+script\deploy-ssh.cmd
+```
+- Déploiement étape par étape
+- Mot de passe demandé à chaque commande SSH
+- Sauvegarde automatique avant déploiement
+
+### 🛠️ Scripts utilitaires
+
+#### 1. `test-ssh.cmd` - Tests de connexion
+```cmd
+# Test complet de la connexion et des prérequis
+script\test-ssh.cmd
+```
+- Vérification de la connectivité SSH
+- Test des prérequis serveur (Node.js, PM2, etc.)
+- Diagnostics détaillés
+
+#### 2. `logs-ssh.cmd` - Gestion des logs
+```cmd
+# Interface de gestion des logs et de l'application
+script\logs-ssh.cmd
+```
+- Consultation des logs PM2
+- Contrôle de l'application (start/stop/restart)
+- Monitoring en temps réel
+
+#### 3. `fix-mobile-ui.cmd` - 🆕 Corrections mobiles
+```cmd
+# Application automatique des corrections d'interface mobile
+script\fix-mobile-ui.cmd
+```
+- Corrections CSS pour l'interface mobile
+- Player fixe optimisé
+- Rebuild automatique du projet IP publique + domaine
 
 ### Services requis
 - **Node.js** : Version 18+ (LTS recommandée)
@@ -298,78 +414,169 @@ script\set-deploy-config.cmd
 - Définit les variables d'environnement (DEPLOY_HOST, DEPLOY_USER, DEPLOY_PATH)
 - Sécurise vos identifiants (fichier ignoré par Git)
 
-#### 2. `setup-ssh.cmd` - Configuration SSH
-```cmd
-# Configuration automatique des clés SSH
-script\setup-ssh.cmd
-```
-- Génère une clé SSH si nécessaire
-- Teste la connexion au serveur
-- Affiche les instructions pour configurer la clé publique
+### 🎯 Workflow recommandé
 
-#### 3. `deploy.cmd` - Déploiement complet
+#### 🆕 Configuration initiale (une seule fois)
 ```cmd
-# Déploiement complet avec options
-script\deploy.cmd [OPTIONS]
+# 1. Lancer le menu principal
+script\deploy-menu.cmd
 
-# Exemples d'utilisation :
-script\deploy.cmd                    # Déploiement complet
-script\deploy.cmd --client-only      # Client React seulement
-script\deploy.cmd --server-only      # Serveur Node.js seulement
-script\deploy.cmd --no-build         # Sans rebuild
-script\deploy.cmd --no-restart       # Sans redémarrage PM2
+# 2. Configuration du serveur (Option 1)
+# 3. Configuration de l'authentification :
+#    - Option 3 : Clés SSH (recommandé) OU
+#    - Option 2 : Mot de passe sauvegardé
+# 4. Test de connexion (Option 4)
+# 5. Premier déploiement (Option 6)
 ```
 
-**Options disponibles :**
-- `--host HOST` : Serveur cible
-- `--user USER` : Utilisateur SSH
-- `--path PATH` : Chemin sur le serveur
-- `--client-only` : Client React uniquement
-- `--server-only` : Serveur Node.js uniquement
-- `--no-build` : Pas de rebuild du client
-- `--no-restart` : Pas de redémarrage PM2
-
-#### 4. `quick-deploy.cmd` - Déploiement rapide
+#### 🔑 Méthode recommandée : Clés SSH
 ```cmd
-# Déploiement ultra-rapide du client seulement
-script\quick-deploy.cmd
-```
-- Build et déploie uniquement le client React
-- Idéal pour les modifications fréquentes du frontend
+# Configuration automatisée en une fois
+script\setup-ssh-keys.cmd
 
-### Workflow recommandé
-
-#### Configuration initiale (une seule fois)
-```cmd
-# 1. Configuration des identifiants
-script\set-deploy-config.cmd
-
-# 2. Configuration SSH
-script\setup-ssh.cmd
-
-# 3. Premier déploiement complet
-script\deploy.cmd
+# Puis déploiement sans mot de passe
+script\deploy-auto.cmd
 ```
 
-#### Déploiement quotidien
+#### 🔐 Méthode alternative : Mot de passe sauvegardé
 ```cmd
-# Modifications frontend seulement
-script\quick-deploy.cmd
+# Sauvegarde du mot de passe SSH
+script\ssh-password-manager.cmd
 
-# Modifications backend seulement
-script\deploy.cmd --server-only
-
-# Déploiement complet
-script\deploy.cmd
+# Déploiement automatisé
+script\deploy-auto.cmd
 ```
 
-### Configuration du fichier `deploy-config.env`
+#### 🔄 Déploiement quotidien
+```cmd
+# Interface mobile avec corrections
+script\fix-mobile-ui.cmd
+
+# Déploiement automatique (détecte l'auth disponible)
+script\deploy-auto.cmd
+
+# Ou via le menu
+script\deploy-menu.cmd → Option 6
+
+```
+
+### 📁 Configuration des fichiers
+
+#### `deploy-config.env` - Configuration serveur
 ```env
-# Configuration de déploiement (créé automatiquement)
-DEPLOY_HOST=votre-serveur.com
-DEPLOY_USER=votre-utilisateur
+# Configuration de déploiement (créé par configure-ssh.cmd)
+DEPLOY_HOST=hostname.example.com
+DEPLOY_USER=root
 DEPLOY_PATH=/var/www/spotify-connect
+
+# Généré automatiquement le [date]
+# Notes:
+# - Utilisez deploy-ssh.cmd pour déployer avec mot de passe SSH
+# - Assurez-vous que le serveur a Node.js installé
+# - Le déploiement créera automatiquement le fichier .env
 ```
+
+#### `ssh-credentials.dat` - 🆕 Mot de passe sauvegardé
+```
+# Fichier généré par ssh-password-manager.cmd
+# Contient le mot de passe SSH encodé en Base64
+# ⚠️ Fichier ignoré par Git pour la sécurité
+```
+
+#### Clés SSH - 🆕 Authentification par clé
+```bash
+# Générées par setup-ssh-keys.cmd
+~/.ssh/id_rsa      # Clé privée (locale)
+~/.ssh/id_rsa.pub  # Clé publique (copiée sur serveur)
+
+# Sur le serveur :
+~/.ssh/authorized_keys  # Contient la clé publique
+```
+
+## 🆕 Fonctionnalités avancées
+
+### � Détection intelligente de l'authentification
+Le système `deploy-auto.cmd` détecte automatiquement :
+1. **Clés SSH disponibles** → Authentification transparente
+2. **Mot de passe sauvegardé** → Utilisation automatique
+3. **Aucune config** → Demande manuelle avec conseils
+
+### 📱 Optimisations mobiles automatiques
+Le script `fix-mobile-ui.cmd` applique :
+- **Player fixe** en bas d'écran
+- **Contrôles tactiles** optimisés pour mobile
+- **Layout responsive** adaptatif
+- **Corrections CSS** pour débordements
+- **Rebuild automatique** du projet
+
+### 🔐 Sécurité renforcée
+- **Encodage Base64** pour les mots de passe temporaires
+- **Clés SSH RSA 4096 bits** pour l'authentification permanente
+- **Fichiers sensibles** automatiquement ignorés par Git
+- **Tests de connexion** avant chaque déploiement
+
+### � Interface utilisateur améliorée
+- **Menu interactif** avec navigation intuitive
+- **Messages informatifs** sur l'état de l'authentification
+- **Codes couleur** pour les différents types de messages
+- **Aide contextuelle** et documentation intégrée
+
+### 🔄 Workflow optimisé
+- **Point d'entrée unique** avec `deploy-menu.cmd`
+- **Détection automatique** de l'environnement
+- **Fallback intelligent** entre les modes d'authentification
+- **Sauvegarde automatique** avant déploiement
+
+#### `ssh-credentials.dat` - 🆕 Mot de passe sauvegardé
+```
+# Fichier généré par ssh-password-manager.cmd
+# Contient le mot de passe SSH encodé en Base64
+# ⚠️ Fichier ignoré par Git pour la sécurité
+```
+
+#### Clés SSH - 🆕 Authentification par clé
+```bash
+# Générées par setup-ssh-keys.cmd
+~/.ssh/id_rsa      # Clé privée (locale)
+~/.ssh/id_rsa.pub  # Clé publique (copiée sur serveur)
+
+# Sur le serveur :
+~/.ssh/authorized_keys  # Contient la clé publique
+```
+
+## 🆕 Fonctionnalités avancées
+
+### 🔍 Détection intelligente de l'authentification
+Le système `deploy-auto.cmd` détecte automatiquement :
+1. **Clés SSH disponibles** → Authentification transparente
+2. **Mot de passe sauvegardé** → Utilisation automatique
+3. **Aucune config** → Demande manuelle avec conseils
+
+### 📱 Optimisations mobiles automatiques
+Le script `fix-mobile-ui.cmd` applique :
+- **Player fixe** en bas d'écran
+- **Contrôles tactiles** optimisés pour mobile
+- **Layout responsive** adaptatif
+- **Corrections CSS** pour débordements
+- **Rebuild automatique** du projet
+
+### 🔐 Sécurité renforcée
+- **Encodage Base64** pour les mots de passe temporaires
+- **Clés SSH RSA 4096 bits** pour l'authentification permanente
+- **Fichiers sensibles** automatiquement ignorés par Git
+- **Tests de connexion** avant chaque déploiement
+
+### 📊 Interface utilisateur améliorée
+- **Menu interactif** avec navigation intuitive
+- **Messages informatifs** sur l'état de l'authentification
+- **Codes couleur** pour les différents types de messages
+- **Aide contextuelle** et documentation intégrée
+
+### 🔄 Workflow optimisé
+- **Point d'entrée unique** avec `deploy-menu.cmd`
+- **Détection automatique** de l'environnement
+- **Fallback intelligent** entre les modes d'authentification
+- **Sauvegarde automatique** avant déploiement
 
 ## 🔧 Commandes manuelles alternatives
 
@@ -477,6 +684,33 @@ tar -czf spotify-connect-$(date +%Y%m%d).tar.gz /var/www/spotify-connect
 tar -czf logs-$(date +%Y%m%d).tar.gz /var/log/nginx /var/log/spotify-connect
 ```
 
+## 🚀 Avantages des nouveaux scripts
+
+### ⚡ Gain de temps
+- **Déploiement en 1 clic** au lieu de 10+ commandes manuelles
+- **Configuration automatisée** des clés SSH
+- **Interface unifiée** pour toutes les opérations
+
+### 🔒 Sécurité améliorée
+- **Clés SSH 4096 bits** générées automatiquement
+- **Mots de passe** jamais stockés en clair
+- **Tests de sécurité** avant chaque déploiement
+
+### 🎯 Facilité d'usage
+- **Menu interactif** pour débutants
+- **Scripts directs** pour experts
+- **Documentation intégrée** et aide contextuelle
+
+### 🔄 Fiabilité
+- **Sauvegarde automatique** avant modifications
+- **Tests de connexion** systématiques
+- **Rollback facile** en cas de problème
+
+### 📱 Support mobile optimisé
+- **Corrections CSS** automatiques
+- **Interface responsive** garantie
+- **Player mobile** fonctionnel
+
 ## 🎯 Optimisations production
 
 ### Performance
@@ -494,6 +728,23 @@ tar -czf logs-$(date +%Y%m%d).tar.gz /var/log/nginx /var/log/spotify-connect
 - **Load balancer** : Nginx upstream si multiple instances
 - **Sessions Redis** : Pour multiple serveurs
 - **Monitoring** : Prometheus + Grafana
+
+---
+
+## 📋 Résumé des scripts de déploiement
+
+| Script | Fonction | Nouveauté | Priorité |
+|--------|----------|-----------|----------|
+| `deploy-menu.cmd` | Menu principal | 🆕 Interface unifiée | ⭐⭐⭐ |
+| `setup-ssh-keys.cmd` | Clés SSH | 🆕 Configuration auto | ⭐⭐⭐ |
+| `deploy-auto.cmd` | Déploiement | 🆕 Auth intelligente | ⭐⭐⭐ |
+| `ssh-password-manager.cmd` | Mots de passe | 🆕 Gestion sécurisée | ⭐⭐ |
+| `fix-mobile-ui.cmd` | Interface mobile | 🆕 Corrections auto | ⭐⭐ |
+| `configure-ssh.cmd` | Config serveur | Amélioré | ⭐ |
+| `test-ssh.cmd` | Tests | Amélioré | ⭐ |
+| `logs-ssh.cmd` | Monitoring | Amélioré | ⭐ |
+
+**🎵 Déploiement Spotify Connect Nouvelle Génération !**
 
 ---
 [← Architecture](Architecture) | [Suivant : FAQ →](FAQ)
