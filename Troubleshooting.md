@@ -1,574 +1,524 @@
-# ⚠️ Issues connues
+# 🐛 Troubleshooting
 
-Problèmes connus de Spotify Connect et leurs solutions ou contournements.
+Guide de résolution des problèmes courants de Spotify Connect.
 
-## 🎵 Limitations API Spotify
+## 🔍 Diagnostic rapide
 
-### 1. Compte Premium requis
-**Problème :** La lecture via l'API Web Playback nécessite un compte Spotify Premium.
-
-**Impact :**
-- Comptes gratuits ne peuvent pas contrôler la lecture
-- Erreur 403 "Premium required" fréquente
-- Fonctionnalités limitées pour les utilisateurs gratuits
-
-**Contournement :**
-```javascript
-// Détection du type de compte
-const checkPremium = async (accessToken) => {
-  try {
-    const response = await fetch('https://api.spotify.com/v1/me', {
-      headers: { 'Authorization': `Bearer ${accessToken}` }
-    });
-    const user = await response.json();
-    return user.product === 'premium';
-  } catch (error) {
-    return false;
-  }
-};
-
-// Interface adaptée
-if (!isPremium) {
-  // Masquer les contrôles de lecture
-  // Afficher un message informatif
-  showMessage('Compte Spotify Premium requis pour contrôler la lecture');
-}
-```
-
-**Status :** Limitation Spotify - Pas de solution
-
----
-
-### 2. Rate Limiting agressif
-**Problème :** L'API Spotify limite à 100 requêtes par minute.
-
-**Impact :**
-- Erreurs 429 fréquentes avec plusieurs utilisateurs
-- Fonctionnalités temporairement indisponibles
-- Recherche ralentie
-
-**Solution :**
-```javascript
-// Implémentation d'un cache Redis
-const redis = require('redis');
-const client = redis.createClient();
-
-const cacheSpotifyCall = async (key, apiCall, ttl = 300) => {
-  // Vérifier le cache
-  const cached = await client.get(key);
-  if (cached) {
-    return JSON.parse(cached);
-  }
-  
-  // Appel API avec retry
-  let result;
-  let retries = 3;
-  
-  while (retries > 0) {
-    try {
-      result = await apiCall();
-      break;
-    } catch (error) {
-      if (error.status === 429) {
-        const retryAfter = error.headers['retry-after'] || 60;
-        await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
-        retries--;
-      } else {
-        throw error;
-      }
-    }
-  }
-  
-  // Mettre en cache
-  await client.setex(key, ttl, JSON.stringify(result));
-  return result;
-};
-```
-
-**Status :** Solution implémentée
-
----
-
-### 3. "No active device" fréquent
-**Problème :** L'API ne trouve pas d'appareil Spotify actif.
-
-**Impact :**
-- Impossible de contrôler la lecture
-- Erreur frustrante pour les utilisateurs
-- Nécessite intervention manuelle
-
-**Solution :**
-```javascript
-// Auto-détection et activation d'appareil
-const findOrCreateDevice = async () => {
-  try {
-    // Lister les appareils
-    const devices = await spotifyApi.getMyDevices();
-    
-    // Chercher un appareil actif
-    let activeDevice = devices.body.devices.find(d => d.is_active);
-    
-    if (!activeDevice) {
-      // Essayer d'activer le premier appareil disponible
-      const availableDevice = devices.body.devices[0];
-      if (availableDevice) {
-        await spotifyApi.transferMyPlayback([availableDevice.id]);
-        activeDevice = availableDevice;
-      }
-    }
-    
-    return activeDevice;
-  } catch (error) {
-    // Suggérer à l'utilisateur d'ouvrir Spotify
-    showDeviceInstructions();
-    return null;
-  }
-};
-
-const showDeviceInstructions = () => {
-  const modal = document.createElement('div');
-  modal.innerHTML = `
-    <div class="device-instructions">
-      <h3>Aucun appareil Spotify trouvé</h3>
-      <p>Pour utiliser les contrôles :</p>
-      <ol>
-        <li>Ouvrez Spotify sur votre téléphone ou ordinateur</li>
-        <li>Lancez n'importe quelle chanson</li>
-        <li>Mettez en pause (l'appareil reste "actif")</li>
-        <li>Revenez ici et réessayez</li>
-      </ol>
-      <button onclick="location.reload()">Réessayer</button>
-    </div>
-  `;
-  document.body.appendChild(modal);
-};
-```
-
-**Status :** Solution partielle - Dépend du comportement utilisateur
-
----
-
-## 🌐 Problèmes navigateur
-
-### 4. Safari et autoplay
-**Problème :** Safari bloque l'autoplay, affectant l'expérience utilisateur.
-
-**Impact :**
-- Lecture ne démarre pas automatiquement
-- Nécessite interaction utilisateur
-- UX dégradée sur iOS/macOS
-
-**Contournement :**
-```javascript
-// Détection Safari
-const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-
-if (isSafari) {
-  // Demander interaction utilisateur avant lecture
-  const playWithUserInteraction = async () => {
-    const userConfirmed = confirm('Lancer la lecture ?');
-    if (userConfirmed) {
-      await spotifyApi.play();
-    }
-  };
-  
-  // Afficher un bouton play explicite
-  showExplicitPlayButton();
-}
-```
-
-**Status :** Contournement en place
-
----
-
-### 5. WebSocket sur réseaux d'entreprise
-**Problème :** Certains firewalls bloquent les WebSockets.
-
-**Impact :**
-- Socket.IO ne fonctionne pas
-- Pas de chat temps réel
-- Pas de synchronisation utilisateurs
-
-**Solution :**
-```javascript
-// Fallback automatique vers polling
-const socket = io(serverUrl, {
-  transports: ['websocket', 'polling'], // Essaie WebSocket puis polling
-  upgrade: true,
-  rememberUpgrade: true,
-  timeout: 5000
-});
-
-// Détection de problèmes de connectivité
-socket.on('connect_error', (error) => {
-  console.warn('WebSocket failed, falling back to polling:', error);
-  
-  // Forcer le polling
-  socket.io.opts.transports = ['polling'];
-  socket.connect();
-});
-```
-
-**Status :** Solution implémentée
-
----
-
-## 🖥️ Problèmes serveur
-
-### 6. Mémoire qui augmente progressivement
-**Problème :** Fuite mémoire lente due aux listeners Socket.IO.
-
-**Impact :**
-- Utilisation mémoire croissante
-- Performance dégradée
-- Redémarrages fréquents nécessaires
-
-**Solution :**
-```javascript
-// Nettoyage approprié des listeners
-io.on('connection', (socket) => {
-  const userId = socket.handshake.query.userId;
-  
-  // Nettoyer les anciens listeners pour cet utilisateur
-  const existingSockets = getUserSockets(userId);
-  existingSockets.forEach(oldSocket => {
-    oldSocket.removeAllListeners();
-    oldSocket.disconnect();
-  });
-  
-  // Enregistrer le nouveau socket
-  registerUserSocket(userId, socket);
-  
-  socket.on('disconnect', () => {
-    // Nettoyer à la déconnexion
-    unregisterUserSocket(userId, socket);
-    socket.removeAllListeners();
-  });
-});
-
-// Monitoring mémoire
-setInterval(() => {
-  const memUsage = process.memoryUsage();
-  const memMB = memUsage.heapUsed / 1024 / 1024;
-  
-  if (memMB > 512) { // Alerte si > 512MB
-    logger.warn('High memory usage', { memoryMB: memMB });
-    
-    if (memMB > 1024) { // Redémarrage si > 1GB
-      logger.error('Memory limit reached, restarting');
-      process.exit(1); // PM2 va redémarrer
-    }
-  }
-}, 60000);
-```
-
-**Status :** Solution implémentée
-
----
-
-### 7. Sessions perdues après redémarrage
-**Problème :** Les sessions utilisateur sont perdues au redémarrage du serveur.
-
-**Impact :**
-- Utilisateurs déconnectés
-- Perte de l'état de l'application
-- Re-authentification nécessaire
-
-**Solution :**
-```javascript
-// Persistance des sessions avec Redis
-const session = require('express-session');
-const RedisStore = require('connect-redis')(session);
-const redis = require('redis');
-
-const redisClient = redis.createClient();
-
-app.use(session({
-  store: new RedisStore({ client: redisClient }),
-  secret: process.env.SESSION_SECRET,
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: 24 * 60 * 60 * 1000 // 24h
-  }
-}));
-
-// Sauvegarde de l'état application
-const saveAppState = () => {
-  const state = {
-    connectedUsers: Array.from(connectedUsers.values()),
-    currentTrack,
-    queue,
-    timestamp: Date.now()
-  };
-  
-  redisClient.set('app:state', JSON.stringify(state));
-};
-
-// Restauration au démarrage
-const restoreAppState = async () => {
-  try {
-    const state = await redisClient.get('app:state');
-    if (state) {
-      const parsed = JSON.parse(state);
-      
-      // Vérifier que l'état n'est pas trop ancien (max 1h)
-      if (Date.now() - parsed.timestamp < 3600000) {
-        currentTrack = parsed.currentTrack;
-        queue = parsed.queue;
-        logger.info('App state restored');
-      }
-    }
-  } catch (error) {
-    logger.warn('Failed to restore app state', error);
-  }
-};
-```
-
-**Status :** Solution implémentée
-
----
-
-## 📱 Problèmes mobile
-
-### 8. Interface mobile dégradée
-**Problème :** Certains éléments ne s'affichent pas correctement sur mobile.
-
-**Impact :**
-- UX mobile dégradée
-- Contrôles difficiles d'accès
-- Performance ralentie
-
-**Solution :**
-```css
-/* Responsive design amélioré */
-@media (max-width: 768px) {
-  .player-controls {
-    flex-direction: column;
-    gap: 10px;
-  }
-  
-  .search-component {
-    width: 100%;
-    font-size: 16px; /* Évite le zoom sur iOS */
-  }
-  
-  .queue-component {
-    height: 50vh;
-    overflow-y: auto;
-  }
-}
-
-/* Touch targets plus grands */
-.mobile-button {
-  min-height: 44px;
-  min-width: 44px;
-  touch-action: manipulation;
-}
-```
-
-```javascript
-// Détection mobile et adaptations
-const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-
-if (isMobile) {
-  // Désactiver certaines animations coûteuses
-  document.body.classList.add('mobile-optimized');
-  
-  // Gestion différente des événements tactiles
-  setupTouchHandlers();
-}
-```
-
-**Status :** Solution partielle - Améliorations continues
-
----
-
-### 9. Problèmes de cache navigateur
-**Problème :** Ancienne version cachée après mise à jour.
-
-**Impact :**
-- Utilisateurs voient l'ancienne version
-- Fonctionnalités manquantes
-- Erreurs JavaScript
-
-**Solution :**
-```javascript
-// Service Worker pour gestion du cache
-// public/sw.js
-const CACHE_NAME = 'spotify-connect-v1.2.0';
-const urlsToCache = [
-  '/',
-  '/static/js/bundle.js',
-  '/static/css/main.css'
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(urlsToCache))
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
-  );
-});
-```
-
-```html
-<!-- Forcer le rechargement avec version -->
-<script>
-  const APP_VERSION = '1.2.0';
-  const savedVersion = localStorage.getItem('app-version');
-  
-  if (savedVersion !== APP_VERSION) {
-    localStorage.setItem('app-version', APP_VERSION);
-    if (savedVersion) {
-      // Force reload sans cache
-      location.reload(true);
-    }
-  }
-</script>
-```
-
-**Status :** Solution implémentée
-
----
-
-## 🔧 Problèmes de déploiement
-
-### 10. Variables d'environnement manquantes en production
-**Problème :** Variables non chargées correctement en production.
-
-**Impact :**
-- Application ne démarre pas
-- Erreurs de configuration
-- Fonctionnalités cassées
-
-**Solution :**
-```javascript
-// Validation stricte au démarrage
-const requiredEnvVars = [
-  'SPOTIFY_CLIENT_ID',
-  'SPOTIFY_CLIENT_SECRET',
-  'SESSION_SECRET',
-  'CLIENT_URL'
-];
-
-const validateEnvironment = () => {
-  const missing = requiredEnvVars.filter(varName => !process.env[varName]);
-  
-  if (missing.length > 0) {
-    console.error('❌ Variables d\'environnement manquantes:');
-    missing.forEach(varName => {
-      console.error(`   - ${varName}`);
-    });
-    console.error('\n💡 Vérifiez votre fichier .env ou les variables système');
-    process.exit(1);
-  }
-  
-  console.log('✅ Variables d\'environnement validées');
-};
-
-// Valider avant de démarrer le serveur
-validateEnvironment();
-```
-
-**Status :** Solution implémentée
-
----
-
-## 📊 Monitoring des issues
-
-### Script de surveillance automatique
+### Script de diagnostic automatique
 ```bash
 #!/bin/bash
-# scripts/monitor-known-issues.sh
+# scripts/quick-diagnosis.sh
 
-echo "🔍 Surveillance des issues connues - $(date)"
+echo "🔍 Diagnostic rapide Spotify Connect"
+echo "==================================="
 
-# 1. Vérifier l'utilisation mémoire
-MEM_USAGE=$(ps -p $(pgrep node) -o %mem --no-headers | head -1)
-if (( $(echo "$MEM_USAGE > 80" | bc -l) )); then
-    echo "⚠️  Issue #6: Mémoire élevée détectée ($MEM_USAGE%)"
-fi
+# 1. Vérification des services
+echo "📊 Services:"
+echo "- Nginx: $(systemctl is-active nginx 2>/dev/null || echo 'N/A')"
+echo "- Application: $(systemctl is-active spotify-connect 2>/dev/null || echo 'N/A')"
+echo "- PM2: $(pm2 ping 2>/dev/null || echo 'N/A')"
 
-# 2. Vérifier les erreurs rate limiting
-RATE_LIMIT_ERRORS=$(grep -c "429" logs/error.log)
-if [ $RATE_LIMIT_ERRORS -gt 10 ]; then
-    echo "⚠️  Issue #2: Rate limiting fréquent ($RATE_LIMIT_ERRORS erreurs)"
-fi
+# 2. Ports
+echo ""
+echo "🌐 Ports en écoute:"
+netstat -tlnp 2>/dev/null | grep -E ":(80|443|3000|5000)" || echo "Aucun port trouvé"
 
-# 3. Vérifier les erreurs "No active device"
-NO_DEVICE_ERRORS=$(grep -c "No active device" logs/error.log)
-if [ $NO_DEVICE_ERRORS -gt 5 ]; then
-    echo "⚠️  Issue #3: Problèmes d'appareils fréquents ($NO_DEVICE_ERRORS erreurs)"
-fi
+# 3. Processus
+echo ""
+echo "⚙️ Processus Node.js:"
+ps aux | grep -E "(node|npm)" | grep -v grep || echo "Aucun processus Node.js"
 
-# 4. Vérifier les déconnexions WebSocket
-WS_ERRORS=$(grep -c "WebSocket.*error" logs/error.log)
-if [ $WS_ERRORS -gt 3 ]; then
-    echo "⚠️  Issue #5: Problèmes WebSocket détectés ($WS_ERRORS erreurs)"
-fi
+# 4. Test connectivité
+echo ""
+echo "🌍 Tests de connectivité:"
+echo "- API locale: $(curl -s -o /dev/null -w "%{http_code}" http://localhost:5000/health || echo 'FAIL')"
+echo "- API Spotify: $(curl -s -o /dev/null -w "%{http_code}" https://api.spotify.com/v1/me 2>/dev/null || echo 'FAIL')"
 
-echo "✅ Surveillance terminée"
+# 5. Logs d'erreur récents
+echo ""
+echo "📝 Erreurs récentes (5 dernières):"
+journalctl -u spotify-connect -n 5 --no-pager | grep -i error || echo "Aucune erreur récente"
+
+echo ""
+echo "✅ Diagnostic terminé"
 ```
 
-## 🔄 Workarounds temporaires
+## 🚨 Problèmes fréquents
 
-### Configuration de fallback
-```javascript
-// config/fallbacks.js
-const fallbackConfig = {
-  // Si Redis indisponible
-  session: {
-    useMemoryStore: true,
-    maxSessions: 100
-  },
-  
-  // Si Spotify API rate limited
-  spotify: {
-    enableCache: true,
-    cacheTTL: 300,
-    retryAttempts: 3
-  },
-  
-  // Si WebSocket échoue
-  realtime: {
-    fallbackToPolling: true,
-    pollingInterval: 2000
-  }
-};
+### 1. Application ne démarre pas
 
-module.exports = fallbackConfig;
+**Symptômes :**
+- "Error: Cannot find module"
+- "Port already in use"
+- Process exit immédiatement
+
+**Diagnostic :**
+```bash
+# Vérifier les dépendances
+cd server && npm ls
+cd client && npm ls
+
+# Vérifier les ports
+sudo netstat -tlnp | grep :5000
+sudo netstat -tlnp | grep :3000
+
+# Vérifier les logs
+journalctl -u spotify-connect -f
+pm2 logs spotify-connect-server
 ```
 
-## 📋 Issue tracking
+**Solutions :**
+```bash
+# Réinstaller les dépendances
+cd server && rm -rf node_modules && npm install
+cd client && rm -rf node_modules && npm install
 
-| Issue | Sévérité | Status | Contournement | ETA Fix |
-|-------|----------|--------|---------------|----------|
-| #1 Premium requis | Haute | Bloqué | Interface adaptée | N/A |
-| #2 Rate limiting | Moyenne | Résolu | Cache Redis | ✅ |
-| #3 No active device | Haute | Partiel | Auto-détection | Q1 2024 |
-| #4 Safari autoplay | Faible | Résolu | Bouton explicite | ✅ |
-| #5 WebSocket firewall | Moyenne | Résolu | Fallback polling | ✅ |
-| #6 Fuite mémoire | Haute | Résolu | Monitoring + cleanup | ✅ |
-| #7 Sessions perdues | Moyenne | Résolu | Redis persistence | ✅ |
-| #8 Mobile UX | Faible | En cours | Responsive fixes | Q2 2024 |
-| #9 Cache navigateur | Faible | Résolu | Service Worker | ✅ |
-| #10 Variables env | Haute | Résolu | Validation startup | ✅ |
+# Changer de port si occupé
+export PORT=5001
+
+# Killer le processus occupant le port
+sudo fuser -k 5000/tcp
+```
 
 ---
 
-[← Retour à Troubleshooting](Troubleshooting) | [Retour au wiki](Home) | [Suivant : Multi-utilisateurs →](Multi-utilisateurs)
+### 2. Erreurs d'authentification Spotify
+
+**Symptômes :**
+- "Invalid client credentials"
+- "Redirect URI mismatch"
+- "Access token expired"
+
+**Vérifications :**
+```bash
+# Variables d'environnement
+echo $SPOTIFY_CLIENT_ID
+echo $SPOTIFY_CLIENT_SECRET
+echo $SPOTIFY_REDIRECT_URI
+
+# Configuration Spotify Developer
+curl -X POST "https://accounts.spotify.com/api/token" \
+     -H "Content-Type: application/x-www-form-urlencoded" \
+     -d "grant_type=client_credentials&client_id=$SPOTIFY_CLIENT_ID&client_secret=$SPOTIFY_CLIENT_SECRET"
+```
+
+**Solutions :**
+1. **Vérifier les credentials sur Spotify Developer Dashboard**
+2. **Corriger l'URL de redirection :**
+   ```env
+   # Développement
+   SPOTIFY_REDIRECT_URI=http://localhost:5000/auth/callback
+   
+   # Production
+   SPOTIFY_REDIRECT_URI=https://votre-domaine.com/auth/callback
+   ```
+3. **Vérifier les scopes requis :**
+   ```javascript
+   const scopes = [
+     'user-read-private',
+     'user-read-email',
+     'user-read-playback-state',
+     'user-modify-playback-state',
+     'user-read-currently-playing'
+   ];
+   ```
+
+---
+
+### 3. Socket.IO ne fonctionne pas
+
+**Symptômes :**
+- Chat ne fonctionne pas
+- Utilisateurs ne s'affichent pas
+- Pas de synchronisation temps réel
+
+**Diagnostic :**
+```javascript
+// Dans la console du navigateur
+localStorage.debug = 'socket.io-client:socket';
+// Recharger la page et vérifier les logs
+```
+
+**Vérifications serveur :**
+```bash
+# Vérifier les logs Socket.IO
+grep "socket" logs/application.log
+
+# Tester la connexion WebSocket
+curl --include \
+     --no-buffer \
+     --header "Connection: Upgrade" \
+     --header "Upgrade: websocket" \
+     --header "Sec-WebSocket-Key: SGVsbG8sIHdvcmxkIQ==" \
+     --header "Sec-WebSocket-Version: 13" \
+     http://localhost:5000/socket.io/
+```
+
+**Solutions :**
+1. **Vérifier la configuration CORS :**
+   ```javascript
+   const io = require('socket.io')(server, {
+     cors: {
+       origin: process.env.CLIENT_URL,
+       credentials: true
+     }
+   });
+   ```
+
+2. **Configuration Nginx pour WebSocket :**
+   ```nginx
+   location /socket.io/ {
+       proxy_pass http://localhost:5000/socket.io/;
+       proxy_http_version 1.1;
+       proxy_set_header Upgrade $http_upgrade;
+       proxy_set_header Connection "upgrade";
+   }
+   ```
+
+---
+
+### 4. Problèmes de lecture Spotify
+
+**Symptômes :**
+- "No active device found"
+- "Premium required"
+- Contrôles ne répondent pas
+
+**Vérifications :**
+```javascript
+// Test depuis la console navigateur
+fetch('/api/spotify/player')
+  .then(r => r.json())
+  .then(console.log);
+```
+
+**Solutions :**
+1. **Vérifier qu'un appareil Spotify est actif :**
+   - Ouvrir Spotify sur téléphone/ordinateur
+   - Lancer une chanson puis mettre en pause
+   - L'appareil devient "actif" pour l'API
+
+2. **Compte Premium requis :**
+   - L'API Spotify Web Playback nécessite Premium
+   - Comptes gratuits = lecture limitée
+
+3. **Gestion des erreurs API :**
+   ```javascript
+   // Exemple de gestion robuste
+   async function playTrack(uri) {
+     try {
+       await spotifyApi.play({ uris: [uri] });
+     } catch (error) {
+       if (error.status === 404) {
+         alert('Aucun appareil Spotify actif trouvé');
+       } else if (error.status === 403) {
+         alert('Compte Spotify Premium requis');
+       }
+     }
+   }
+   ```
+
+---
+
+### 5. Problèmes de performance
+
+**Symptômes :**
+- Application lente
+- Timeouts fréquents
+- Utilisation mémoire élevée
+
+**Diagnostic :**
+```bash
+# Mémoire
+free -h
+ps aux --sort=-%mem | head -10
+
+# CPU
+top -p $(pgrep node)
+
+# Connexions réseau
+ss -tuln | grep :5000
+
+# Logs de performance
+grep "slow" logs/application.log
+```
+
+**Solutions :**
+1. **Optimiser Node.js :**
+   ```bash
+   export NODE_OPTIONS="--max-old-space-size=2048"
+   export UV_THREADPOOL_SIZE=16
+   ```
+
+2. **Activer la compression :**
+   ```javascript
+   const compression = require('compression');
+   app.use(compression());
+   ```
+
+3. **Cache Redis :**
+   ```javascript
+   const redis = require('redis');
+   const client = redis.createClient();
+   
+   // Cache des réponses API Spotify
+   app.use('/api/spotify', cacheMiddleware);
+   ```
+
+## 🔧 Outils de debug
+
+### Debug mode Node.js
+```bash
+# Activer les logs debug
+DEBUG=* node server/index.js
+
+# Debug spécifique
+DEBUG=spotify-connect:* node server/index.js
+
+# Debug avec inspection
+node --inspect server/index.js
+```
+
+### Monitoring en temps réel
+```bash
+# Surveiller les logs
+tail -f logs/application.log logs/error.log
+
+# Surveiller les processus
+watch -n 1 'ps aux | grep node'
+
+# Surveiller la mémoire
+watch -n 1 'free -h'
+
+# Surveiller les connexions
+watch -n 1 'ss -tuln | grep :5000'
+```
+
+### Tests de charge
+```bash
+# Installer Apache Bench
+sudo apt install apache2-utils
+
+# Test de charge simple
+ab -n 100 -c 10 http://localhost:5000/health
+
+# Test WebSocket avec wscat
+npm install -g wscat
+wscat -c ws://localhost:5000/socket.io/?EIO=4&transport=websocket
+```
+
+## 🔍 Logs et debugging
+
+### Activer les logs détaillés
+```javascript
+// server/config/logger.js
+const logger = winston.createLogger({
+  level: 'debug', // Niveau le plus détaillé
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.errors({ stack: true }),
+    winston.format.prettyPrint()
+  )
+});
+```
+
+### Debugging Spotify API
+```javascript
+// Middleware pour logger les appels API
+app.use('/api/spotify', (req, res, next) => {
+  const start = Date.now();
+  
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    logger.debug('Spotify API call', {
+      method: req.method,
+      url: req.url,
+      statusCode: res.statusCode,
+      duration,
+      headers: req.headers,
+      body: req.body
+    });
+  });
+  
+  next();
+});
+```
+
+### Debugging Socket.IO
+```javascript
+// Côté serveur
+io.on('connection', (socket) => {
+  logger.debug('Socket connected', {
+    id: socket.id,
+    userAgent: socket.handshake.headers['user-agent'],
+    ip: socket.handshake.address
+  });
+  
+  socket.onAny((eventName, ...args) => {
+    logger.debug('Socket event received', {
+      event: eventName,
+      args,
+      socketId: socket.id
+    });
+  });
+});
+```
+
+## 🚑 Mode récupération
+
+### Démarrage en mode sécurisé
+```bash
+#!/bin/bash
+# scripts/safe-mode.sh
+
+echo "🚑 Démarrage en mode sécurisé"
+
+# Variables minimales
+export NODE_ENV=development
+export LOG_LEVEL=debug
+export PORT=5000
+
+# Désactiver les features optionnelles
+export DISABLE_REDIS=true
+export DISABLE_ANALYTICS=true
+export DISABLE_WEBHOOKS=true
+
+# Démarrage avec retry
+for i in {1..3}; do
+    echo "Tentative $i/3"
+    if node server/index.js; then
+        echo "✅ Démarrage réussi"
+        break
+    else
+        echo "❌ Échec, retry dans 5s..."
+        sleep 5
+    fi
+done
+```
+
+### Reset complet
+```bash
+#!/bin/bash
+# scripts/reset-app.sh
+
+echo "🔄 Reset complet de l'application"
+
+# Arrêter tous les services
+sudo systemctl stop nginx spotify-connect
+pm2 stop all
+pm2 delete all
+
+# Nettoyer les processus
+sudo fuser -k 3000/tcp 5000/tcp
+
+# Réinstaller les dépendances
+rm -rf node_modules server/node_modules client/node_modules
+npm install
+cd server && npm install && cd ..
+cd client && npm install && npm run build && cd ..
+
+# Reconfigurer PM2
+pm2 start ecosystem.config.js
+pm2 save
+
+# Redémarrer les services
+sudo systemctl start nginx
+
+echo "✅ Reset terminé"
+```
+
+## 📞 Support et escalade
+
+### Niveau 1 - Auto-diagnostic
+1. Exécuter `./scripts/quick-diagnosis.sh`
+2. Vérifier les logs récents
+3. Tenter un redémarrage simple
+4. Vérifier la configuration
+
+### Niveau 2 - Intervention manuelle
+1. Analyse approfondie des logs
+2. Tests de connectivité spécifiques
+3. Vérification des ressources système
+4. Démarrage en mode debug
+
+### Niveau 3 - Escalade
+1. Collecte complète d'informations
+2. Sauvegarde d'urgence
+3. Contact support technique
+4. Restauration depuis backup
+
+### Collecte d'informations pour support
+```bash
+#!/bin/bash
+# scripts/collect-debug-info.sh
+
+DEBUG_DIR="debug-info-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$DEBUG_DIR"
+
+echo "📋 Collecte des informations de debug..."
+
+# Informations système
+uname -a > "$DEBUG_DIR/system.txt"
+df -h > "$DEBUG_DIR/disk.txt"
+free -h > "$DEBUG_DIR/memory.txt"
+ps aux > "$DEBUG_DIR/processes.txt"
+
+# Configuration
+cp server/.env "$DEBUG_DIR/" 2>/dev/null || echo "No .env file" > "$DEBUG_DIR/env-missing.txt"
+cp ecosystem.config.js "$DEBUG_DIR/" 2>/dev/null || true
+
+# Logs récents
+tail -1000 logs/application.log > "$DEBUG_DIR/app.log" 2>/dev/null || true
+tail -1000 logs/error.log > "$DEBUG_DIR/error.log" 2>/dev/null || true
+journalctl -u spotify-connect -n 1000 > "$DEBUG_DIR/systemd.log" 2>/dev/null || true
+
+# Network
+netstat -tlnp > "$DEBUG_DIR/network.txt"
+ss -tuln > "$DEBUG_DIR/sockets.txt"
+
+# Services
+systemctl status nginx > "$DEBUG_DIR/nginx-status.txt" 2>&1
+systemctl status spotify-connect > "$DEBUG_DIR/app-status.txt" 2>&1
+pm2 status > "$DEBUG_DIR/pm2-status.txt" 2>&1
+
+# Archive
+tar -czf "$DEBUG_DIR.tar.gz" "$DEBUG_DIR"
+rm -rf "$DEBUG_DIR"
+
+echo "✅ Informations collectées dans: $DEBUG_DIR.tar.gz"
+echo "📧 Envoyez ce fichier au support technique"
+```
+
+## 📋 Checklist de troubleshooting
+
+### Vérifications de base
+- [ ] Services actifs (nginx, app)
+- [ ] Ports libres et en écoute
+- [ ] Variables d'environnement configurées
+- [ ] Logs sans erreurs critiques
+- [ ] Connectivité réseau OK
+
+### Problèmes Spotify
+- [ ] Credentials valides
+- [ ] Redirect URI correcte
+- [ ] Compte Premium (si nécessaire)
+- [ ] Appareil Spotify actif
+- [ ] Scopes appropriés
+
+### Problèmes techniques
+- [ ] Dépendances installées
+- [ ] Build client à jour
+- [ ] Configuration Nginx/reverse proxy
+- [ ] Certificats SSL valides
+- [ ] Firewall configuré
+
+### Performance
+- [ ] Utilisation mémoire normale
+- [ ] CPU usage acceptable
+- [ ] Espace disque suffisant
+- [ ] Pas de fuite mémoire
+- [ ] Cache configuré
+
+---
+
+[← Retour à Maintenance](Maintenance) | [Retour au wiki](Home) | [Suivant : Issues connues →](Issues-connues)
