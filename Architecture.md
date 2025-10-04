@@ -1,247 +1,290 @@
-# 📐 Architecture
+# 🏗️ Architecture
 
-Cette page décrit l'architecture complète de Spotify Connect, ses composants et leurs interactions.
+Documentation technique de Spotify Connect.
 
-## 🏗️ Vue d'ensemble de l'architecture
+## 📁 Structure du projet
 
 ```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Client React  │    │  Serveur Node   │    │   Spotify API   │
-│                 │    │                 │    │                 │
-│  ┌───────────┐  │    │  ┌───────────┐  │    │  ┌───────────┐  │
-│  │Components │  │    │  │   Routes  │  │    │  │ Web API   │  │
-│  │           │  │◄──►│  │           │  │◄──►│  │           │  │
-│  │ - Player  │  │    │  │ - Auth    │  │    │  │ - Auth    │  │
-│  │ - Search  │  │    │  │ - Spotify │  │    │  │ - Player  │  │
-│  │ - Queue   │  │    │  │           │  │    │  │ - Search  │  │
-│  │ - Chat    │  │    │  └───────────┘  │    │  └───────────┘  │
-│  └───────────┘  │    │                 │    │                 │
-│                 │    │  ┌───────────┐  │    └─────────────────┘
-│  ┌───────────┐  │    │  │Socket.IO  │  │
-│  │ Contexts  │  │◄──►│  │           │  │
-│  │           │  │    │  │ - Events  │  │
-│  │ - Auth    │  │    │  │ - Rooms   │  │
-│  │ - Socket  │  │    │  │ - Sync    │  │
-│  └───────────┘  │    │  └───────────┘  │
-└─────────────────┘    └─────────────────┘
+spotify-connect/
+├── client/                    # Frontend React
+│   ├── src/
+│   │   ├── components/       # Composants React
+│   │   ├── contexts/         # AuthContext, SocketContext
+│   │   └── hooks/           # Hooks personnalisés
+│   └── build/               # Build de production
+├── server/                   # Backend Node.js
+│   ├── routes/              # API routes (auth.js, spotify.js)
+│   ├── socket/              # socketHandler.js
+│   ├── utils/               # sessionManager.js
+│   └── ssl/                 # Certificats HTTPS
+└── ecosystem.config.js       # Configuration PM2
 ```
 
-## 🎯 Composants principaux
+## 🧩 Composants Frontend
 
-### Frontend (React)
-
-#### 🧩 Composants React
-| Composant | Responsabilité |
-|-----------|----------------|
-| `MainApp.js` | Layout principal et navigation |
-| `PlayerControls.js` | Contrôles de lecture (play/pause/volume) |
-| `SearchComponent.js` | Recherche de musique |
-| `QueueComponent.js` | File d'attente collaborative |
-| `ChatComponent.js` | Messagerie temps réel |
-| `ConnectedUsers.js` | Liste des utilisateurs connectés |
+### Composants principaux
+| Composant | Fonction |
+|-----------|----------|
+| `MainApp.js` | Application principale, layout |
 | `LoginPage.js` | Authentification Spotify |
+| `PlayerControls.js` | Contrôles lecture (play/pause/volume) |
+| `SearchComponent.js` | Recherche musique |
+| `QueueComponent.js` | File d'attente partagée |
+| `ChatComponent.js` | Chat temps réel |
+| `ConnectedUsers.js` | Liste utilisateurs connectés |
 
-#### 🔄 Contextes (State Management)
-| Contexte | Fonction |
-|----------|----------|
-| `AuthContext.js` | Gestion de l'authentification |
-| `SocketContext.js` | Communication temps réel |
+### Versions mobiles
+Chaque composant a sa version mobile optimisée :
+- `PlayerControls.mobile.js`
+- `SearchComponent.mobile.js`
+- `QueueComponent.mobile.js`
+- `ChatComponent.mobile.js`
 
-#### 📱 Responsive Design
-- **Desktop** : Layout 3 colonnes (player, queue, chat)
-- **Mobile** : Layout vertical avec onglets
-- **Breakpoints** : Material-UI responsive
+### Contextes React
+```javascript
+// AuthContext - Gestion authentification
+const { user, authenticated, login, logout } = useAuth();
 
-### Backend (Node.js)
+// SocketContext - Communication temps réel  
+const { socket, connectedUsers, playbackState, messages } = useSocket();
+```
 
-#### 🛣️ Routes API
-| Route | Méthode | Description |
-|-------|---------|-------------|
-| `/auth/login` | GET | Redirection OAuth Spotify |
-| `/auth/callback` | GET | Callback OAuth Spotify |
-| `/auth/refresh` | POST | Renouvellement token |
-| `/auth/logout` | POST | Déconnexion |
-| `/api/spotify/playback-state` | GET | État de lecture actuel |
-| `/api/spotify/play` | PUT | Démarrer la lecture |
-| `/api/spotify/pause` | PUT | Mettre en pause |
-| `/api/spotify/next` | POST | Chanson suivante |
-| `/api/spotify/previous` | POST | Chanson précédente |
-| `/api/spotify/seek` | PUT | Changer position |
-| `/api/spotify/volume` | PUT | Changer volume |
-| `/api/spotify/search` | GET | Rechercher musique |
+## 🛣️ Backend API
 
-#### 🔌 Socket.IO Events
+### Routes d'authentification
+```javascript
+GET  /auth/login          // Redirection OAuth Spotify
+GET  /auth/callback       // Callback OAuth
+POST /auth/refresh        // Renouveler token
+POST /auth/logout         // Déconnexion
+GET  /auth/status         // Vérifier statut
+```
+
+### Routes Spotify API
+```javascript
+GET  /api/spotify/playback-state    // État lecture
+PUT  /api/spotify/play              // Démarrer lecture
+PUT  /api/spotify/pause             // Pause
+POST /api/spotify/next              // Suivant
+POST /api/spotify/previous          // Précédent
+PUT  /api/spotify/volume            // Volume
+GET  /api/spotify/search            // Recherche
+```
+
+## 🔌 Communication temps réel
+
+### Socket.IO Events
 | Événement | Direction | Description |
 |-----------|-----------|-------------|
-| `connection` | Bidirectionnel | Connexion utilisateur |
-| `join_session` | Client → Serveur | Rejoindre session |
-| `playback_control` | Client → Serveur | Contrôle lecture |
-| `track_queued` | Client → Serveur | Ajouter à la queue |
-| `chat_message` | Client → Serveur | Message chat |
-| `playback_state_changed` | Serveur → Client | Nouvel état |
-| `queue_updated` | Serveur → Client | Queue modifiée |
-| `user_connected` | Serveur → Client | Utilisateur connecté |
-| `chat_message` | Serveur → Client | Nouveau message |
+| `connection` | Auto | Connexion client |
+| `user_connected` | Client → Serveur | Utilisateur s'identifie |
+| `user_disconnected` | Serveur → Clients | Notification déconnexion |
+| `chat_message` | Bidirectionnel | Messages chat |
+| `playback_state_update` | Serveur → Clients | Synchronisation lecture |
 
-## 🔐 Authentification et Sessions
-
-### Flow OAuth Spotify
+### Implémentation Socket
+```javascript
+// Côté serveur
+io.on('connection', (socket) => {
+  socket.on('user_connected', (userData) => {
+    // Stocker utilisateur
+    connectedUsers.set(socket.id, userData);
+    // Notifier autres clients
+    socket.broadcast.emit('user_connected', userData);
+  });
+  
+  socket.on('chat_message', (messageData) => {
+    // Diffuser message à tous
+    io.emit('chat_message', {
+      user: socket.userData?.display_name,
+      message: messageData.message,
+      timestamp: Date.now()
+    });
+  });
+});
 ```
-1. Client → /auth/login
-2. Serveur → Spotify OAuth
-3. Utilisateur → Autorise l'application
-4. Spotify → /auth/callback + code
-5. Serveur → Échange code contre tokens
-6. Serveur → Stocke session + tokens
-7. Client ← Redirection avec session
+
+## 🔐 Authentification et sécurité
+
+### OAuth 2.0 Spotify
+```
+1. Client → GET /auth/login
+2. Redirection → Spotify OAuth
+3. Utilisateur autorise l'application  
+4. Spotify → GET /auth/callback + code
+5. Serveur échange code contre tokens
+6. Session créée avec cookies sécurisés
 ```
 
-### Gestion des Sessions
-- **Stockage** : Map en mémoire (sessionManager.js)
-- **Identifiant unique** : UUID généré pour chaque session
-- **Expiration** : Nettoyage automatique des sessions expirées
-- **Multi-utilisateurs** : Chaque utilisateur = session distincte
+### Sessions
+```javascript
+// sessionManager.js - Stockage en mémoire
+class SessionManager {
+  constructor() {
+    this.sessions = new Map();
+  }
+  
+  createSession(sessionId, userData) {
+    this.sessions.set(sessionId, {
+      ...userData,
+      createdAt: new Date(),
+      lastAccess: new Date()
+    });
+  }
+}
+```
+
+### Sécurité HTTPS
+```javascript
+// Configuration SSL
+const httpsOptions = {
+  key: fs.readFileSync('./ssl/privkey.pem'),
+  cert: fs.readFileSync('./ssl/fullchain.pem')
+};
+const server = https.createServer(httpsOptions, app);
+```
+
+## 💬 Chat temps réel
+
+### Fonctionnalités
+- Messages texte instantanés
+- Avatars utilisateurs Spotify
+- Timestamps des messages
+- Auto-scroll vers nouveaux messages
+
+### Implémentation
+```javascript
+// Envoi message
+const sendMessage = (text) => {
+  socket.emit('chat_message', { message: text });
+};
+
+// Réception messages
+socket.on('chat_message', (message) => {
+  setMessages(prev => [...prev, message]);
+});
+```
+
+## 🎵 File d'attente collaborative
+
+### Fonctionnalités
+- Affichage queue partagée
+- Suppression de morceaux
+- Lecture directe d'un morceau
+- Informations pistes (titre, artiste, durée)
+
+### Structure d'un morceau
+```javascript
+{
+  id: "spotify_track_id",
+  name: "Titre",
+  artists: [{ name: "Artiste" }],
+  album: { name: "Album", images: [...] },
+  duration_ms: 180000,
+  uri: "spotify:track:xxx"
+}
+```
+
+## 👥 Multi-utilisateurs
+
+### Gestion des sessions
+- Connexion simultanée de plusieurs utilisateurs
+- Sessions individuelles via cookies
+- Partage d'état en temps réel via Socket.IO
+- Liste des utilisateurs connectés
+
+### Synchronisation
+```javascript
+// État global partagé
+let currentPlaybackState = {
+  isPlaying: false,
+  currentTrack: null,
+  queue: [],
+  controller: null
+};
+
+// Diffusion mises à jour
+io.emit('playback_state_update', currentPlaybackState);
+```
+
+## 🎨 Interface utilisateur
+
+### Material-UI
+- Composants Material-UI v5
+- Thème sombre par défaut
+- Couleurs Spotify (#1db954)
+- Layout responsive Grid
+
+### Responsive Design
+```javascript
+// Layout desktop (3 colonnes)
+<Grid container spacing={2}>
+  <Grid item xs={12} md={4}>PlayerControls + Search</Grid>
+  <Grid item xs={12} md={4}>Queue</Grid>  
+  <Grid item xs={12} md={4}>Users + Chat</Grid>
+</Grid>
+
+// Layout mobile (vertical)
+- Interface adaptée tactile
+- Navigation par onglets
+- Boutons plus grands
+```
+
+## 🚀 Technologies
+
+### Frontend Stack
+- **React** 18 - Framework UI
+- **Material-UI** 5 - Composants et thème
+- **Socket.IO Client** - Communication temps réel
+- **Axios** - Requêtes HTTP avec credentials
+
+### Backend Stack  
+- **Node.js** - Runtime JavaScript
+- **Express** - Framework web
+- **Socket.IO** - WebSocket bidirectionnel
+- **Axios** - Requêtes vers Spotify API
+
+### Infrastructure
+- **HTTPS** - Sécurité transport (Let's Encrypt)
+- **PM2** - Gestionnaire de processus
+- **Nginx** - Proxy inverse (production)
+
+### APIs externes
+- **Spotify Web API** - Contrôle musique et données utilisateur
+- **OAuth 2.0** - Authentification sécurisée
 
 ## 📊 Flux de données
 
-### Lecture de musique
+### Authentification
 ```
-1. Utilisateur clique Play/Pause
-2. PlayerControls → API Endpoint
-3. Serveur → Spotify API
-4. Serveur → Broadcast Socket.IO
-5. Tous les clients → Mise à jour UI
+LoginPage → window.location.href = '/auth/login'
+→ OAuth Spotify → Callback → Session → MainApp
 ```
 
-### Recherche et Queue
+### Contrôle lecture
 ```
-1. Utilisateur recherche
-2. SearchComponent → /api/spotify/search
-3. Utilisateur ajoute à la queue
-4. Socket 'track_queued' → Serveur
-5. Serveur → Broadcast 'queue_updated'
-6. Tous les clients → Mise à jour queue
+PlayerControls → axios.put('/api/spotify/play')
+→ Spotify API → Réponse → Interface mise à jour
 ```
 
-### Chat temps réel
+### Chat
 ```
-1. Utilisateur tape message
-2. ChatComponent → Socket 'chat_message'
-3. Serveur → Broadcast à tous
-4. Clients → Affichage nouveau message
+ChatComponent → socket.emit('chat_message')
+→ Serveur → io.emit() → Tous les clients
 ```
 
-## 🗃️ Structure des données
+## ⚡ Performance
 
-### Session utilisateur
-```javascript
-{
-  id: "uuid-unique",
-  spotifyId: "spotify-user-id",
-  displayName: "Nom utilisateur",
-  accessToken: "spotify-access-token",
-  refreshToken: "spotify-refresh-token",
-  expiresAt: timestamp,
-  connectedAt: timestamp
-}
-```
+### Limitations
+- **Sessions en mémoire** - Perdues au redémarrage
+- **Rate limiting Spotify** - ~100 req/min
+- **Stockage temporaire** - Pas de persistance
 
-### État de lecture
-```javascript
-{
-  currentTrack: {
-    id: "spotify-track-id",
-    name: "Titre",
-    artists: [{name: "Artiste"}],
-    album: {name: "Album", images: [...]},
-    duration_ms: 180000
-  },
-  isPlaying: true,
-  position: 45000,
-  device: {name: "Device", volume_percent: 50},
-  controller: "Nom utilisateur"
-}
-```
-
-### Message chat
-```javascript
-{
-  id: "message-id",
-  user: "Nom utilisateur",
-  message: "Contenu du message",
-  timestamp: Date.now(),
-  avatar: "url-avatar"
-}
-```
-
-## 🔧 Technologies et dépendances
-
-### Frontend
-- **React** 18+ : Framework UI
-- **Material-UI** 5+ : Composants et thème
-- **Socket.IO Client** : Temps réel
-- **Axios** : Requêtes HTTP
-- **React Router** : Navigation
-
-### Backend
-- **Node.js** 16+ : Runtime
-- **Express** : Framework web
-- **Socket.IO** : WebSocket temps réel
-- **Axios** : Requêtes vers Spotify
-- **UUID** : Génération d'identifiants
-
-### APIs externes
-- **Spotify Web API** : Contrôle musique
-- **Spotify Web Playback SDK** : Player web (optionnel)
-
-## 🚀 Déploiement
-
-### Structure de production
-```
-/var/www/spotify-connect/
-├── server/              # Application Node.js
-│   ├── routes/         # Routes API
-│   ├── socket/         # Gestion Socket.IO
-│   ├── index.js        # Point d'entrée
-│   └── .env           # Variables environnement
-├── client/build/       # Build React statique
-├── ecosystem.config.js # Configuration PM2
-└── package.json       # Métadonnées
-```
-
-### Processus PM2
-- **Mode** : Fork (single process)
-- **Auto-restart** : Activé
-- **Logs** : Centralisés
-- **Monitoring** : CPU/Memory
-
-## 📈 Performance et optimisations
-
-### Frontend
-- **Code splitting** : Chargement lazy des composants
-- **Memoization** : React.memo pour éviter re-renders
-- **Debouncing** : Recherche et contrôles
-- **Compression** : Build optimisé
-
-### Backend
-- **Rate limiting** : Protection API Spotify
-- **Connection pooling** : Gestion Socket.IO
-- **Caching** : Résultats de recherche (optionnel)
-- **Session cleanup** : Nettoyage automatique
-
-### Réseau
-- **HTTP/2** : Serveur web
-- **Compression gzip** : Réponses API
-- **WebSocket** : Temps réel optimisé
-- **CDN** : Assets statiques (optionnel)
+### Améliorations possibles
+- Redis pour sessions persistantes
+- Cache pour requêtes API
+- Base de données pour historique
+- Load balancing
 
 ---
-
-## 🔗 Liens utiles
-
-- **Spotify Web API** : [Documentation officielle](https://developer.spotify.com/documentation/web-api/)
-- **Socket.IO** : [Documentation](https://socket.io/docs/)
-- **Material-UI** : [Composants](https://mui.com/components/)
-- **React** : [Documentation](https://reactjs.org/docs/)
-
-[← Retour à Premier démarrage](Premier-demarrage) | [Retour au wiki](Home) | [Suivant : API Endpoints](https://developer.spotify.com/documentation/web-api)
+[← Installation](Installation) | [Suivant : Déploiement →](Deploiement)
