@@ -246,6 +246,6 @@ ssh votre-user@votre-serveur.com "pm2 status"
 
 ## 📞 Support
 
-- **Documentation complète :** [DEPLOY.md](../DEPLOY.md)
+- **Documentation complète :** [DEPLOY.md](DEPLOY.md)
 - **Issues GitHub :** [Créer une issue](https://github.com/5UP3RTH30B4G/spotify-connect/issues)
 - **Wiki principal :** [Retour au wiki](Home)
