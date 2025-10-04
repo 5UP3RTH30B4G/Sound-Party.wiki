@@ -11,13 +11,24 @@ Application web collaborative pour contrôler Spotify ensemble en temps réel.
 
 ### Installation
 1. **[📖 Installation et Configuration](Installation)** - Guide complet pas à pas
-2. **[🚀 Déploiement](Deploiement)** - Mise en production
+2. **[🚀 Déploiement](Deploiement)** - Mise en production avec scripts automatisés
 
 ## 📚 Documentation
 
 ### 🛠️ Technique
 - **[🏗️ Architecture](Architecture)** - Structure et composants du projet
+- **[🔒 Sécurité](Securite)** - Mesures de sécurité implémentées
 - **[❓ FAQ & Support](FAQ)** - Questions fréquentes et résolution de problèmes
+
+## ⚡ Scripts automatisés
+
+Le projet inclut des scripts Windows (`script/`) pour automatiser le déploiement :
+- **Configuration sécurisée** des identifiants serveur
+- **Setup SSH automatique** avec génération de clés
+- **Déploiement en un clic** (complet, client seul, serveur seul)
+- **Déploiement rapide** pour le développement
+
+Voir la [documentation de déploiement](Deploiement) pour les détails.
 
 ## 🎯 Fonctionnalités
 
@@ -37,3 +48,6 @@ Application web collaborative pour contrôler Spotify ensemble en temps réel.
 ## 🆘 Support
 
 **Problèmes ?** Consultez la [FAQ](FAQ) ou créez une [issue GitHub](https://github.com/5UP3RTH30B4G/spotify-connect/issues).
+
+---
+*Documentation basée sur l'implémentation du projet*
