@@ -11,7 +11,7 @@ Bienvenue dans la documentation complète de Spotify Connect !
 
 ### 🛠️ Développement
 - [Architecture](Architecture) - Structure du projet et technologies utilisées
-- [API Endpoints](API-Endpoints) - Documentation des endpoints de l'API
+- [API Endpoints](https://developer.spotify.com/documentation/web-api) - Documentation des endpoints de l'API
 - [Socket Events](Socket-Events) - Événements temps réel avec Socket.IO
 - [Composants React](Composants-React) - Documentation des composants frontend
 
