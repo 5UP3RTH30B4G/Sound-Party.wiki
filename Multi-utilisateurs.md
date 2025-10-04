@@ -9,7 +9,7 @@ Spotify Connect permet à plusieurs utilisateurs de se connecter simultanément 
 
 ```
 ┌─────────────────────────────────────┐
-│            Spotify Connect         │
+│            Spotify Connect          │
 ├─────────────────────────────────────┤
 │  Utilisateur 1 (Host)               │
 │  ├─ Session Spotify Premium         │
