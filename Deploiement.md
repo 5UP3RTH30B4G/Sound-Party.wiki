@@ -543,41 +543,6 @@ Le script `fix-mobile-ui.cmd` applique :
 # Sur le serveur :
 ~/.ssh/authorized_keys  # Contient la clé publique
 ```
-
-## 🆕 Fonctionnalités avancées
-
-### 🔍 Détection intelligente de l'authentification
-Le système `deploy-auto.cmd` détecte automatiquement :
-1. **Clés SSH disponibles** → Authentification transparente
-2. **Mot de passe sauvegardé** → Utilisation automatique
-3. **Aucune config** → Demande manuelle avec conseils
-
-### 📱 Optimisations mobiles automatiques
-Le script `fix-mobile-ui.cmd` applique :
-- **Player fixe** en bas d'écran
-- **Contrôles tactiles** optimisés pour mobile
-- **Layout responsive** adaptatif
-- **Corrections CSS** pour débordements
-- **Rebuild automatique** du projet
-
-### 🔐 Sécurité renforcée
-- **Encodage Base64** pour les mots de passe temporaires
-- **Clés SSH RSA 4096 bits** pour l'authentification permanente
-- **Fichiers sensibles** automatiquement ignorés par Git
-- **Tests de connexion** avant chaque déploiement
-
-### 📊 Interface utilisateur améliorée
-- **Menu interactif** avec navigation intuitive
-- **Messages informatifs** sur l'état de l'authentification
-- **Codes couleur** pour les différents types de messages
-- **Aide contextuelle** et documentation intégrée
-
-### 🔄 Workflow optimisé
-- **Point d'entrée unique** avec `deploy-menu.cmd`
-- **Détection automatique** de l'environnement
-- **Fallback intelligent** entre les modes d'authentification
-- **Sauvegarde automatique** avant déploiement
-
 ## 🔧 Commandes manuelles alternatives
 
 ### Déploiement manuel (si scripts indisponibles)
