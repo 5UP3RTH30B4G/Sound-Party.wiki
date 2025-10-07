@@ -30,8 +30,8 @@ cd spotify-connect
    ```
    App name: Spotify Connect
    App description: Application collaborative de contrôle Spotify
-   Website: http://localhost:3000
-   Redirect URI: http://localhost:5000/auth/callback
+   Website: http://127.0.0.1:3000
+   Redirect URI: http://127.0.0.1:5000/auth/callback
    ```
 4. Cochez **"Web API"** et créez l'application
 5. Notez votre **Client ID** et **Client Secret**
