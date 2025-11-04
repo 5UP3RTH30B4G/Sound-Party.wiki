@@ -1,169 +1,75 @@
-# 🔧 Installation et Configuration
+# 🔧 Installation and Setup
 
-Guide complet pour installer et configurer Spotify Connect.
+Complete guide to install and configure Sound Party (Spotify Connect).
 
-## 📋 Prérequis
+## Requirements
 
-### Système
-- **Node.js** 16.0+ ([Télécharger](https://nodejs.org/))
-- **npm** 8.0+ (inclus avec Node.js)
-- **Git** ([Télécharger](https://git-scm.com/))
+### System
+- Node.js 16+ (Node 18+ recommended)
+- npm (bundled with Node.js)
+- Git
 
 ### Spotify
-- **Compte Spotify Premium** (requis pour contrôler la lecture)
-- **Application Spotify Developer** ([Créer ici](https://developer.spotify.com/dashboard))
+- Spotify account (Premium required to control playback directly)
+- A Spotify Developer application (Client ID / Client Secret)
 
-## 🚀 Installation
+## Quick install (development)
 
-### 1. Cloner le projet
+1. Clone the repository
+
 ```bash
-git clone https://github.com/5UP3RTH30B4G/spotify-connect
-cd spotify-connect
+git clone https://github.com/5UP3RTH30B4G/spotify-connect.git
+cd "Sound-Party" # or the folder you cloned to
+npm install; cd client; npm install; cd ../server; npm install; cd ..
 ```
 
-### 2. Configuration Spotify Developer
+2. The project includes a helper that copies the root `.env` into the `client` and `server` folders for local development and then starts both processes. From the repository root run:
 
-#### Créer une application Spotify
-1. Allez sur [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
-2. Connectez-vous et cliquez sur **"Create App"**
-3. Remplissez :
-   ```
-   App name: Spotify Connect
-   App description: Application collaborative de contrôle Spotify
-   Website: http://127.0.0.1:3000
-   Redirect URI: http://127.0.0.1:5000/auth/callback
-   ```
-4. Cochez **"Web API"** et créez l'application
-5. Notez votre **Client ID** et **Client Secret**
-
-### 3. Configuration serveur
-
-#### Installation des dépendances
-```bash
-cd server
-npm install
-```
-
-#### Variables d'environnement
-Créez `server/.env` :
-```env
-# Environnement
-NODE_ENV=development
-PORT=5000
-CLIENT_URL=http://localhost:3000
-
-# Spotify (remplacez par vos valeurs)
-SPOTIFY_CLIENT_ID=votre_client_id
-SPOTIFY_CLIENT_SECRET=votre_client_secret
-SPOTIFY_REDIRECT_URI=http://localhost:5000/auth/callback
-
-# API
-API_BASE_URL=http://localhost:5000
-```
-
-### 4. Configuration client
-
-#### Installation des dépendances
-```bash
-cd ../client
-npm install
-```
-
-#### Variables d'environnement (optionnel)
-Créez `client/.env` :
-```env
-REACT_APP_API_URL=http://localhost:5000
-REACT_APP_SOCKET_URL=http://localhost:5000
-```
-
-## 🎬 Premier démarrage
-
-### Méthode simple (recommandée)
-```bash
-# Depuis la racine du projet
+```powershell
 npm run dev
 ```
-Cette commande lance automatiquement le serveur (port 5000) et le client (port 3000).
 
-### Méthode manuelle
-```bash
-# Terminal 1 - Serveur
+This command will:
+- copy the root `.env` into `client/.env` and `server/.env` (script: `scripts/copy-root-env.js`)
+- start the server (default dev port 5000) and the client (default dev port 3000) concurrently
+
+If you prefer to run client and server separately, open two terminals:
+
+```powershell
+# Terminal A - server
 cd server
 npm run dev
 
-# Terminal 2 - Client
+# Terminal B - client
 cd client
 npm start
 ```
 
-### Test de l'application
-1. Ouvrez http://localhost:3000
-2. Cliquez sur "Se connecter avec Spotify"
-3. Autorisez l'application
-4. Vous devriez voir l'interface principale
+## Environment variables
 
-## ⚠️ Résolution de problèmes
+Rename the `.env.example` to `.env` at the repository root and fill in the required [Spotify credentials](#spotify-developer-configuration).
 
-### "Cannot connect to Spotify API"
-- Vérifiez `SPOTIFY_CLIENT_ID` et `SPOTIFY_CLIENT_SECRET`
-- Vérifiez que `SPOTIFY_REDIRECT_URI` correspond exactement
 
-### "Port already in use"
-```bash
-# Changer de port ou tuer le processus
-sudo fuser -k 5000/tcp
-# ou
-export PORT=5001
-```
+Notes:
+- The repo uses the copy helper and `npm run dev` for convenience in development. In production you will create environment files per service and not rely on the helper script.
 
-### "npm ERR!"
-```bash
-# Nettoyer et réinstaller
-rm -rf node_modules package-lock.json
-npm install
-```
+## How the dev flow differs from production
 
-### Variables d'environnement non reconnues
-- Vérifiez que le fichier `.env` est dans le bon dossier
-- Redémarrez l'application après modification
+- Dev: `npm run dev` runs a small script to copy the root `.env` to `client/.env` and `server/.env`, then starts both processes (concurrently). Client runs on port 3000 and server on 5000 by default in this repository's dev setup.
+- Prod: build the client (`npm run build`) and deploy the compiled `client/build` assets behind a reverse proxy (NGINX) and run the server with PM2 or another process manager.
 
-## 🔧 Configuration avancée
+## Spotify Developer configuration
 
-### HTTPS local (optionnel)
-Pour tester HTTPS en local :
-```bash
-# Générer des certificats auto-signés
-mkdir server/ssl
-openssl req -x509 -newkey rsa:4096 -nodes -keyout server/ssl/privkey.pem -out server/ssl/fullchain.pem -days 365
-```
+1. Go to https://developer.spotify.com/dashboard and create an app
+2. Add a Redirect URI matching your server callback (e.g. `http://127.0.0.1:5000/auth/callback` for local dev)
+3. Save Client ID and Client Secret in your `.env`
 
-### PM2 (production)
-```bash
-# Installer PM2
-npm install -g pm2
+## Rate limits and best practices
 
-# Démarrer avec la configuration
-pm2 start ecosystem.config.js
-```
+- Spotify Web API enforces rate limits. The server includes conservative protections (coalescing and a global cooldown when Spotify responds 429). The client also coalesces device and playback requests to reduce outgoing load.
+- Read the recommended best practices on the Spotify Developer site: https://developer.spotify.com/documentation/web-api/
 
-### Variables production
-Pour la production, créez `server/.env.production` :
-```env
-NODE_ENV=production
-PORT=5000
-CLIENT_URL=https://votre-domaine.com
-SPOTIFY_REDIRECT_URI=https://votre-domaine.com/auth/callback
-# ... autres variables
-```
-
-## 📱 Interface
-
-Une fois l'application lancée :
-- **Desktop** : Layout 3 colonnes (contrôles, queue, chat)
-- **Mobile** : Interface adaptée au tactile
-- **Chat** : Communication temps réel entre utilisateurs
-- **Queue** : File d'attente partagée
-- **Contrôles** : Play/pause, volume, navigation
+See the full production deployment guide: [Deploiement](Deploiement)
 
 ---
-[Suivant : Architecture →](Architecture)
+[← FAQ](FAQ) | [Home](Home) | [Securite →](Securite)
