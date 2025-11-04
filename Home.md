@@ -36,10 +36,6 @@ Quick install:
 - Backend: Node.js, Express, Socket.IO
 - API: Spotify Web API (OAuth 2.0)
 
-## Scripts
-
-The repository contains convenience scripts for development and Windows-friendly deployment helpers in the `script/` folder. Use `npm run dev` from the project root to start both client and server in development mode (this runs a small helper that copies environment variables into client/server and starts both processes).
-
 ## Need help?
 If you hit problems, start with the [FAQ](FAQ) and the installation guide. If the issue persists, open an issue on the repository with logs and reproduction steps.
 
