@@ -72,4 +72,4 @@ Notes:
 See the full production deployment guide: [Deploiement](Deploiement)
 
 ---
-[← FAQ](FAQ) | [Home](Home) | [Securite →](Securite)
+[← FAQ](FAQ) | [Home](Home) | [Security →](Security)
