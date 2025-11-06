@@ -1,6 +1,6 @@
 # Deployment
 
-This document summarizes recommended production deployment steps and the available deployment helpers in the `script/` folder.
+This document summarizes recommended production deployment steps.
 
 ## Overview and prerequisites
 
@@ -15,7 +15,7 @@ Services used in production:
 - Nginx as a reverse proxy and static asset server
 - Certbot for Let's Encrypt TLS certificates
 
-## Production deployment (high-level)
+## Production deployment
 
 1. Clone the repository on the target host or upload the project files (if you want to gain time, do not upload `node_modules` directly on the server. use `npm install` to create it).
 
